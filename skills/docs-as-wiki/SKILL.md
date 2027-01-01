@@ -7,7 +7,7 @@ description: "Runs a project's progress records and the internal documents it wo
 
 Keeps two things as a wiki: the records of how a project is going, for people to look up, and the internal documents the project works from. **This file is the official source for the shared principles, when to apply the skill, how to choose the work, and the completion criteria.** Files in `references/` only hold detailed steps for particular work. They have no principles or completion criteria of their own.
 
-Needs Git and Python 3.7 or later. `<skill>` below is the folder this file is in. Without `python3`, run the same file with `py -3` or `python`.
+Needs Python 3.7 or later, and Git (if the project does not use it yet, see `references/git-setup.md`). `<skill>` below is the folder this file is in. Without `python3`, run the same file with `py -3` or `python`.
 
 **Contents**: What it covers · Language · When to apply · What to do first · Principles · Choosing the work · Checking the actual material · Links, backlinks, categories · Order for applying a change · Repairing accumulated problems · Versions and preservation · Connecting to the project's instructions · Completion criteria and report
 
@@ -38,11 +38,12 @@ Needs Git and Python 3.7 or later. `<skill>` below is the folder this file is in
 
 ## What to do first
 
-When you start using this skill in a project, whatever the request is, first run **the skill's own** check inside the repository: `python3 <skill>/scripts/pk_docs.py`. The repository's copy may be an old version. It looks at three things at once. If the user said to only look, run `check --no-pull`.
+When you start using this skill in a project, whatever the request is, first run **the skill's own** check inside the project folder: `python3 <skill>/scripts/pk_docs.py`. The repository's copy may be an old version. It looks at the following at once. If the user said to only look, run `check --no-pull`.
 
-1. **`[remote]`**: brings in new remote commits when that is safe. **Do not ask the user to run `git pull`.** If instruction or status documents just changed, read them again. If it says the commits could not be brought in, follow "Bringing in remote commits" in `references/metadata-and-checks.md`.
-2. **`[structure]`**: whether the project has the new structure. **If not yet, or if a move has stopped, convert it as `references/move.md` says before this request.** The user does not have to ask for the move. Someone else's project is the same. Only where someone designed the document structure on purpose, do not convert it and say so. If the user says not to convert, stop.
-3. **Script copies**: if outdated, replace them with `sync --write` (see "Choosing the work" below).
+- **`[git]`**: appears when the folder is not managed with Git. **Recommend Git to the user once, and when they approve, set up the repository yourself** as `references/git-setup.md` says. Do not run `git init` without approval. The items below need Git, so they follow after that.
+- **`[remote]`**: brings in new remote commits when that is safe. **Do not ask the user to run `git pull`.** If instruction or status documents just changed, read them again. If it says the commits could not be brought in, follow "Bringing in remote commits" in `references/metadata-and-checks.md`.
+- **`[structure]`**: whether the project has the new structure. **If not yet, do this request first, then ask the user once whether to convert, as `references/move.md` says. Before they approve, do not start, not even in a copy.** If the project is in use, do not start and do not ask now. If the user says not now, record it so that it is not asked again. Someone else's project is the same. Only where someone designed the document structure on purpose, do not convert it and say so. If the user says not to convert, stop.
+- **Script copies**: if outdated, replace them with `sync --write` (see "Choosing the work" below).
 
 ## Principles
 
@@ -63,7 +64,7 @@ Do not take a history of using this skill, or the presence of a map, tags or che
 - **Repairing accumulated problems**: when you see duplicate sources, outdated statuses, missing links or titles that do not match the scope of the text, use the repair steps below. Do not limit the investigation to an existing registration list or to the files edited this time.
 - **Setting up or checking documents**: "Use the docs-as-wiki skill in this project", "Check the documents with docs-as-wiki". Puts in the rule block, the status document sections, and the check script and hook, and moves documents that have grown or are organized another way into that form. Web records follow the web steps when wanted.
 - **Wiki of internal documents**: when turning a project's internal documents into a wiki, and in a converted project when finding the place for a new topic or splitting and categorizing documents. Convert one project at once in a copy, finish removing duplicates of the same content, then get approval and apply.
-- **Moving to the new structure**: when the `[structure]` line of the check says not yet. Covers starting, taking over, approval and finishing of converting to the internal wiki and the web wiki above in one go.
+- **Moving to the new structure**: when the `[structure]` line of the check says not yet. Covers asking the user, not starting in a project that is in use, taking over, carrying over what changed in the original meanwhile, and finishing of converting to the internal wiki and the web wiki above in one go.
 - **Orchestrator setup**: if one session hands work to other sessions (threads) and several sessions edit the same documents, follow, in addition to the above, the steps that set what the orchestrator and the threads each write. Projects where one session works (including different AIs taking over in turn) stay as they are.
 
 **Do not edit in a project the scripts copied into its repository.** Keep `tools/pk_docs.py`, `tools/pk_lang.py`, `tools/records-check.py`, `tools/pk_wiki.py` and `tools/pk_web.py` exactly as in the skill, and put project settings only in `.pk-docs.json`. When you start using this skill in a project, compare the copies with the skill using `python3 <skill>/scripts/pk_docs.py sync`, and if they are outdated, replace them with `--write` and say so in one line (if it says a copy cannot be replaced, look at the reason and ask).
@@ -72,6 +73,7 @@ After judging the effect, read only the reference files the actual work needs. I
 
 - Setting up and checking documents (preparation and order of applying, diagnosis, moving into the sections, putting in the devices, report) → `references/doc-check.md` (check script `scripts/pk_docs.py`)
 - Moving to the new structure: what to do in each state, the order, what to do while waiting for approval, projects with a structure of their own, projects exchanged with other people → `references/move.md` (`pk_docs.py move`)
+- A project without Git: how to recommend it, where the repository goes, setting it up after approval → `references/git-setup.md`
 - Telling the roles of documents, organizing, versions, organizing history → `references/documents.md` (helper script `scripts/mdaudit.py`)
 - Wiki of internal documents: when to use the wiki form, criteria for a document, front matter, categories, existing projects → `references/wiki.md` (script `scripts/pk_wiki.py`, settings in `wiki` of `.pk-docs.json`)
 - Web wiki: building a site for people with categories, backlinks and search from documents and data (the default for newly introduced web records, whatever form the internal documents have) → `references/web-wiki.md` (script `scripts/pk_web.py`, settings in `web` of `.pk-docs.json`)

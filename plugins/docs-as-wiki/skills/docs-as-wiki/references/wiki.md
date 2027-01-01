@@ -23,7 +23,7 @@ Do not split documents that are read every session (instructions, current state,
 
 After converting, decide the place of a new topic by "What should be a document" below, and each time a rule changes, search in several wordings whether the same content is written elsewhere. If an old sentence remains even in one place, a wiki contradicts itself too. Do not change the meaning of rules the user set when moving them. If the meaning changes, show the old and new sentences and get approval.
 
-A project that is not converted yet is converted first at the moment the skill is used ([moving to the new structure](move.md)). Until the move is applied, work in the original the current way, and do not move only part of it in advance.
+In a project that is not converted yet, ask the user once whether to convert, and start only after they approve ([moving to the new structure](move.md)). Until the move is applied, work in the original the current way, and do not move only part of it in advance.
 
 ## Structure
 

@@ -14,7 +14,8 @@ Python 3.6 or later, standard library only. macOS, Windows, Linux. Keep pk_lang.
   python3 tools/pk_docs.py install    installs the commit hook in this repository on this device (never overwrites an existing hook)
   python3 tools/pk_docs.py init --read FILE... --status FILE... --archive FOLDER/... [--lang en|ko|ja|zh]
                                       creates the settings (.pk-docs.json) and takes the current commit as the baseline
-  python3 tools/pk_docs.py move [start --branch NAME --by WHO | next "TO DO" | wait | done [--own "REASON" [--local]]]
+  python3 tools/pk_docs.py move [start --by WHO --ok "WHAT THE USER SAID" [--now] [--mine COMMIT...] [--from BRANCH] | next "TO DO"
+                                      | changes | synced | wait | done [--own "REASON" [--local]] | later ["WHAT THE USER SAID"] [--local]]
                                       shows or records the state of the move to the new structure (internal documents and web records as a wiki).
                                       The state is in the structure section of .pk-docs.json, so every AI sees the same. Steps: references/move.md of the skill
   python3 tools/pk_docs.py baseline   takes the current commit as the new baseline
@@ -35,6 +36,7 @@ import io
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -53,7 +55,7 @@ except ImportError:
     raise SystemExit("✗ pk_lang.py must be in the same folder as pk_docs.py → python3 <skill>/scripts/pk_docs.py sync --write")
 
 VERSION = "2.1"           # version of the rule block
-TOOL_VERSION = "3.1.0"    # version of the scripts (docs-as-wiki skill version). sync uses it to tell newer and older copies apart
+TOOL_VERSION = "3.2.0"    # version of the scripts (docs-as-wiki skill version). sync uses it to tell newer and older copies apart
 TOOLS = ("pk_docs.py", "pk_lang.py", "records-check.py", "pk_wiki.py", "pk_web.py")   # scripts copied into the repository's tools/. Do not edit them in a project
 RECORDS_REL = "tools/records-check.py"
 WIKI_REL = "tools/pk_wiki.py"
@@ -66,6 +68,7 @@ CONFIG = ".pk-docs.json"
 GEN = 1                   # generation of the structure a project should have. 1 = a wiki of internal documents with one home per topic, and a web wiki
 SKILL_URL = "https://github.com/tsusaikang/docs-as-wiki"            # public address to get the skill from. Empty: no advice to install it
 BRANCH = "docs/wiki"      # branch for the move. If the name is used for something else, add a suffix such as docs/wiki-2
+ACTIVE_HOURS = 24         # a project with changes this recent is taken to be in use, and no move is started in it
 STALE_HOURS = 24          # when the move has been idle this long, the next session takes it over
 HOOK_MARK = "docs-as-wiki pk_docs hook"
 SCRIPT_REL = "tools/pk_docs.py"
@@ -105,6 +108,8 @@ def git(args, root=None, check=True):
 
 
 def repo_root():
+    if not shutil.which("git"):
+        return None
     out = git(["rev-parse", "--show-toplevel"], check=False)
     if out is None:
         return None
@@ -390,13 +395,94 @@ def wiki_branch(root, net):
             s = json.loads(read_rev(root, ref, CONFIG) or "{}").get("structure") or {}
         except ValueError:
             continue
-        if s.get("state"):
+        if s.get("state") and s["state"] != "later":
             found.append((int(when), ref, s))
     return max(found, key=lambda x: x[0]) if found else None
 
 
+def places(root, docs_only=False):
+    """Uncommitted changes in every folder of this repository except the copies for the move: [(folder, number, in the middle of a merge)].
+    Untracked files count when they are .md, or (docs_only=False) when they were touched recently. A local folder this one was cloned from counts too"""
+    one = lambda a, d=root: (git(a, d, check=False) or b"").decode("utf-8", "replace").strip()
+    dirs = []
+    for block in one(["worktree", "list", "--porcelain"]).split("\n\n"):
+        m = re.match(r"worktree (.+)", block)
+        if m and "\nbare" not in block and not re.search(r"^branch refs/heads/%s" % BRANCH, block, re.M):
+            dirs.append(m.group(1))
+    for name in one(["remote"]).split():
+        url = one(["config", "--get", "remote.%s.url" % name])
+        if os.path.isdir(url) and one(["rev-parse", "--is-inside-work-tree"], url) == "true" and not one(["symbolic-ref", "--short", "-q", "HEAD"], url).startswith(BRANCH):
+            dirs.append(url)
+    out = []
+    for d in dirs:
+        if not os.path.isdir(d):
+            continue
+        n, gitdir = 0, one(["rev-parse", "--absolute-git-dir"], d)
+        for l in (git(["status", "--porcelain", "-z", "--untracked-files=all", "--no-renames"], d, check=False) or b"").decode("utf-8", "replace").split("\0"):
+            f = os.path.join(d, l[3:])
+            if l and (l[:2] != "??" or f.endswith(".md") or (not docs_only and os.path.exists(f) and time.time() - os.path.getmtime(f) < ACTIVE_HOURS * 3600)):
+                n += 1
+        busy = any(os.path.exists(os.path.join(gitdir, x)) for x in ("MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-merge", "rebase-apply"))
+        if n or busy:
+            out.append((d, n, busy))
+    return out
+
+
+def in_use(root, mine=()):
+    """Signs that someone is working on this project now. Work not committed or pushed on another device cannot be seen"""
+    one = lambda a: (git(a, root, check=False) or b"").decode("utf-8", "replace").strip()
+    signs = []
+    if one(["rev-list", "--count", "--all", "--max-count=2"]) != "1":   # only the commit that set the repository up is not work in progress
+        log = one(["log", "--since=%d.hours" % ACTIVE_HOURS, "--format=%H", "--exclude=refs/stash", "--exclude=refs/heads/%s*" % BRANCH, "--exclude=refs/remotes/*/%s*" % BRANCH, "--all"]).split()
+        log = [h for h in log if not any(h.startswith(m) for m in mine)]
+        if log:
+            signs.append(T("%d commit(s) in the last %d hours, newest %s") % (len(log), ACTIVE_HOURS, log[0][:8]))
+    for d, n, busy in places(root):
+        signs.append(T("%s: %s") % (os.path.basename(d.rstrip("/")) or d, T("a merge or rebase in progress") if busy else T("uncommitted changes: %d") % n))
+    return signs
+
+
+def original(root, s, given=None):
+    """The branch being converted and its tips (here and on the remotes): (name, [refs])"""
+    one = lambda a: (git(a, root, check=False) or b"").decode("utf-8", "replace").strip()
+    name = given or s.get("from")
+    if not name:
+        m = re.search(r"^branch refs/heads/(.+)$", one(["worktree", "list", "--porcelain"]).split("\n\n")[0], re.M)   # the main folder
+        name = m.group(1) if m and not m.group(1).startswith(BRANCH) else ""
+    for r in one(["remote"]).split():
+        name = name or one(["symbolic-ref", "--short", "-q", "refs/remotes/%s/HEAD" % r])[len(r) + 1:]
+    name = name or next((b for b in ("main", "master") if one(["for-each-ref", "refs/heads/" + b, "refs/remotes/*/" + b])), "")
+    return name, one(["for-each-ref", "--format=%(refname)", "refs/heads/" + name, "refs/remotes/*/" + name]).splitlines() if name else []
+
+
+def fetch_all(root, cfg):
+    """Looks at every branch on the remotes. Returns False if a remote could not be reached"""
+    if (cfg or {}).get("pull") is False or os.environ.get("CI"):
+        return True
+    env = dict(os.environ, GIT_TERMINAL_PROMPT="0", GCM_INTERACTIVE="never", LC_ALL="C")
+    return all(not run_quiet(["fetch", "-q", "--no-recurse-submodules", r, "+refs/heads/*:refs/remotes/%s/*" % r], root, env, 60)[0]
+               for r in (git(["remote"], root, check=False) or b"").decode().split())
+
+
+def changed_since(root, s, tips):
+    """(commits of the original not merged here, commits not confirmed as moved, {file: kind of change}). `base` is the commit of this branch up to which the original was carried over"""
+    one = lambda a: (git(a, root, check=False) or b"").decode("utf-8", "replace").strip()
+    base = s.get("base") if s.get("base") and git(["cat-file", "-e", s["base"] + "^{commit}"], root, check=False) is not None else "HEAD"
+    files = {}
+    for t in tips:
+        for l in one(["diff", "--name-status", "--no-renames", "%s...%s" % (base, t)]).splitlines():
+            k, f = l.split("\t", 1)
+            files[nfc(f)] = k
+    return [one(["log", "--format=%h %ad %s", "--date=short"] + tips + ["--not", x]).splitlines() if tips else [] for x in ("HEAD", base)] + [files]
+
+
+def behind(root, s):
+    new = changed_since(root, s, original(root, s)[1])[1]
+    return [T("The original has %d commit(s) not carried over yet → move changes") % len(new)] if new else []
+
+
 def move_state(root, cfg, net=True):
-    """(state, lines of explanation). State: done, none, here (moving on this branch), busy (another session is doing it), stale (stopped), waiting (waiting for approval)"""
+    """(state, lines of explanation). State: done, none, active (in use, not to be started now), later (the user said not now), here (moving on this branch), busy (another session is doing it), stale (stopped), waiting (waiting for approval)"""
     one = lambda a: (git(a, root, check=False) or b"").decode("utf-8", "replace").strip()
     s = (cfg or {}).get("structure") or {}
     head = one(["symbolic-ref", "--short", "-q", "HEAD"])
@@ -405,11 +491,19 @@ def move_state(root, cfg, net=True):
     if one(["config", "--get", "pk-docs.own"]):
         return "done", [T("project that is not to be converted (recorded on this device only): ") + one(["config", "--get", "pk-docs.own"])]
     if s.get("state") in ("working", "waiting") and s.get("branch") == head:
-        return "here", [T("moving on this branch") + (T(" · waiting for approval") if s["state"] == "waiting" else ""), T("Next: ") + (s.get("next") or T("in the order of references/move.md"))]
+        return "here", [T("moving on this branch") + (T(" · waiting for approval") if s["state"] == "waiting" else ""), T("Next: ") + (s.get("next") or T("in the order of references/move.md"))] + behind(root, s)
     found = wiki_branch(root, net)
+    if s.get("state") == "later" and (not found or iso_time(s.get("at")) >= found[0]):
+        return "later", [T("the user chose not to convert for now (%s) → do not ask again. Work in the current structure and convert only when the user says so") % (s.get("at") or "?")[:10]]
+    wait = T("the project is in use (%s) → do not start a move, not even in a copy, and do not ask about it now. Do the original request in the current structure. Only if the user, knowing this, says to do it now: move start --now")
     if not found:
-        return "none", [(T("not converted to the new structure yet") if adopted(root, cfg) else T("this project has not adopted the skill yet")) + T(" → convert it before this request. Steps: references/move.md of the docs-as-wiki skill"),
-                        T("Convert only progress records and internal documents, not what the project produces for its readers. If someone designed the document structure on purpose, do not convert it and follow \"Projects with a structure of their own\" in those steps. Questions that only need an answer and requests that say \"do not change anything\" come first"),
+        signs = in_use(root)
+        first = (T("not converted to the new structure yet") if adopted(root, cfg) else T("this project has not adopted the skill yet"))
+        if signs:
+            return "active", [first + " · " + wait % ", ".join(signs[:3])]
+        return "none", [first + T(" → do the original request first, then ask the user once whether to convert. Before they approve, do not start, not even in a copy. Steps: references/move.md of the docs-as-wiki skill"),
+                        T("If the user says not now, record it with move later, so that it is not asked again"),
+                        T("Convert only progress records and internal documents, not what the project produces for its readers. If someone designed the document structure on purpose, do not convert it and follow \"Projects with a structure of their own\" in those steps"),
                         T("If you do not have the skill: ") + (T("it is available at %s. Tell the user and install it after they approve. If it is not installed, ") % SKILL_URL if SKILL_URL else "") + T("do not change the structure and work in the current one with the instructions and the check command in tools/ alone")]
     last, ref, s = found
     br = s.get("branch") or ref
@@ -419,13 +513,16 @@ def move_state(root, cfg, net=True):
     who = T("%s, branch %s, last activity %d hour(s) ago") % (s.get("by") or "?", br, hours)
     if hours < STALE_HOURS:
         return "busy", [T("another session is converting (%s) → do not start another move. Do the original request in the current structure") % who]
-    return "stale", [T("the move has stopped (%s) → before this request, take it over in a copy of that branch and finish it: move start --by <me>") % who, T("Next: ") + (s.get("next") or T("look at the last commit of the branch"))]
+    signs = [] if s.get("now") else in_use(root)
+    if signs:
+        return "active", [T("the move has stopped (%s)") % who + " · " + wait % ", ".join(signs[:3])]
+    return "stale", [T("the move has stopped (%s)") % who + (T(" → the user approved this move. Take it over in a copy of that branch and finish it: move start --by <me>") if s.get("ok") else T(" → do the original request first, then ask the user once whether to continue it. If they say not now, record it with move later")), T("Next: ") + (s.get("next") or T("look at the last commit of the branch"))]
 
 
 def cmd_move(root, args):
     cfg = load_config(root)
-    if args.local and args.action == "done" and args.own:
-        git(["config", "pk-docs.own", args.own], root)
+    if args.local and (args.action == "later" or args.action == "done" and args.own):
+        git(["config", "pk-docs.own", args.own if args.action == "done" else T("not now, %s") % now_iso()[:10]], root)
         print(T("✓ Recorded only in the Git settings of this device. The files of the repository are unchanged"))
         return 0
     if cfg is None and args.action:
@@ -442,10 +539,30 @@ def cmd_move(root, args):
         if not args.by or not head.startswith(BRANCH):
             print(T("✗ Not started: run it with --by in a copy on the branch for the move (%s) (current branch: %s). Example:\n  git worktree add -b %s ../<folder>-wiki\n  in that folder: move start --by 'Codex 7/3'") % (BRANCH, head or T("none"), BRANCH))
             return 1
+        reached = fetch_all(root, cfg)
+        state, lines = move_state(root, cfg)
         if state in ("busy", "waiting", "done"):
             print(T("✗ Not started: ") + lines[0])
             return 1
-        s = {"gen": GEN, "state": "working", "branch": head, "by": args.by, "at": now_iso(), "next": s.get("next") or ""}
+        ok = args.ok or s.get("ok")
+        if not ok:
+            print(T("✗ Not started: the user's approval is needed first. After they approve: move start --by <me> --ok \"<what the user said, date>\""))
+            return 1
+        now = args.now or bool(s.get("now"))
+        signs = [] if now else in_use(root, args.mine or ())
+        if signs:
+            print(T("✗ Not started: the project is in use (%s). Whatever is converted in the copy, the original changes meanwhile. Start when the work has stopped. Only if the user, knowing this, says to do it now, add --now. If the commits are only those you made in this conversation, name them with --mine <commit>...") % ", ".join(signs))
+            return 1
+        if not reached:
+            print(T("! The remote could not be reached, so it is unknown whether someone is working there"))
+        name, tips = original(root, s, args.orig)
+        if not tips:
+            print(T("✗ Not started: the original branch was not found. Name it with --from <branch>"))
+            return 1
+        base = s.get("base") or git(["rev-parse", "HEAD"], root).decode().strip()
+        s = {"gen": GEN, "state": "working", "branch": head, "from": name, "base": base, "by": args.by, "ok": ok, "at": now_iso(), "next": s.get("next") or ""}
+        if now:
+            s["now"] = True
         todo = T("Commit on this branch. Commit nothing to the original branch before the user approves. Push this branch only when the project instructions or the user leave pushing to you")
     elif act == "next":
         if state != "here" or not args.text:
@@ -459,9 +576,46 @@ def cmd_move(root, args):
             return 1
         s.update(state="waiting", at=now_iso())
         todo = T("Commit on this branch, show the result to the user and get approval")
+    elif act == "later":
+        if state in ("busy", "waiting", "done", "here"):
+            print("✗ " + lines[0])
+            return 1
+        s = {"state": "later", "at": now_iso()}
+        if args.text:
+            s["why"] = args.text
+        todo = T("Commit it on the original branch, so that other AIs and devices do not ask again either")
+    elif act in ("changes", "synced"):
+        reached = fetch_all(root, cfg)
+        name, tips = original(root, s, args.orig)
+        unmerged, new, files = changed_since(root, s, tips)
+        dirty = places(root, True)
+        if not reached:
+            print(T("! The remote could not be reached. Look for new commits there by another route before applying"))
+        for d, n, busy in dirty:
+            print(T("! %s has %d uncommitted change(s)%s. They are not in the copy. Find out whose they are, and do not apply until they are committed") % (d, n, T(" and a merge or rebase in progress") if busy else ""))
+        if act == "changes":
+            print(T("Changes in the original (%s) not carried over yet: %d commit(s), %d file(s)") % (name or "?", len(new), len(files)))
+            print("".join("  %s\n" % l for l in new[:30]) + "".join("    %s %s%s\n" % (k, f, "" if os.path.exists(os.path.join(root, f)) else T("   (not at this path in the copy)")) for f, k in sorted(files.items())), end="")
+            if new:
+                print(T("  → %smove the content of each changed document to its new place, also where Git reported no conflict. Commit, then record it: move synced") % (T("git merge %s, then ") % " ".join(t.split("/", 2)[2] for t in tips) if unmerged else ""))
+            return 0
+        if state != "here":
+            print(T("✗ No move is in progress"))
+            return 1
+        if unmerged:
+            print(T("✗ %d commit(s) of the original are not merged into this branch yet. See: move changes") % len(unmerged))
+            return 1
+        s.update(base=git(["rev-parse", "HEAD"], root).decode().strip(), at=now_iso())
+        todo = T("Commit on this branch")
     else:
         bad = []
         if not args.own:
+            if not fetch_all(root, cfg):
+                print(T("! The remote could not be reached. Look for new commits there by another route before applying"))
+            new = changed_since(root, s, original(root, s, args.orig)[1])[1]
+            if new:
+                bad.append(T("The original has %d commit(s) not carried over yet → move changes") % len(new))
+            bad += [T("%s has %d uncommitted change(s). Ask whose they are and carry them over after they are committed") % (d, n) for d, n, _ in places(root, True)]
             if s.get("state") not in ("working", "waiting"):
                 bad.append(T("There is no record that a move was started. If the project already has a structure of its own, add --own \"what you checked\""))
             if not cfg.get("wiki"):
@@ -482,7 +636,7 @@ def cmd_move(root, args):
         s = {"gen": GEN, "state": "done", "at": now_iso()}
         if args.own:
             s["own"] = args.own
-        todo = T("If the user has approved, merge into the original branch. It is finished only once merged") if not args.own else T("Commit it")
+        todo = T("Commit, and if the user has approved, merge into the original branch. If the original changed again meanwhile (move changes, or the push was refused), carry that over first. It is finished only once merged") if not args.own else T("Commit it")
     cfg["structure"] = s
     save_config(root, cfg)
     print(T("✓ recorded in %s: %s\n  → %s") % (CONFIG, s["state"], todo))
@@ -573,7 +727,7 @@ def cmd_check(root, args):
         again = [f for f in fresh if f in files or os.path.basename(f) in GUIDES]
         if again:
             print(T("  → read again the documents that just changed: ") + ", ".join(again))
-    print(T("[structure] ") + ("! " if moved in ("none", "stale") else "") + "\n  ".join(move_lines))
+    print(T("[structure] ") + ("! " if moved in ("none", "stale", "active") else "") + "\n  ".join(move_lines))
     print(T("[docs check] %s: %d, %s characters") % (label, len(rows), fmt(total)))
     for n, rel, note in sorted(rows, key=lambda r: -r[0]):
         print("  %9s  %s%s" % (fmt(n), rel, ("   " + note) if note else ""))
@@ -1103,6 +1257,29 @@ def cmd_sync(root, args):
 
 # ---------------------------------------------------------------- start
 
+def no_git(cmd):
+    """The folder is not a Git repository. Recommend it once, unless the user already said no ("git": false)."""
+    declined = (load_config(os.getcwd()) or {}).get("git") is False
+    if cmd != "check":
+        print(T("[docs check] must be run inside a Git repository"))
+    if declined:
+        print(T("[git] the user chose not to use Git in this folder. Do not recommend it again. The check and the move to the new structure do not run without Git"))
+        return 0 if cmd == "check" else 1
+    d = os.getcwd()
+    while not os.path.exists(os.path.join(d, ".git")) and os.path.dirname(d) != d:
+        d = os.path.dirname(d)
+    if shutil.which("git") and os.path.exists(os.path.join(d, ".git")):   # for example another owner (safe.directory)
+        p = subprocess.Popen(["git", "rev-parse", "--show-toplevel"], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        why = (p.communicate()[1].decode("utf-8", "replace").strip().splitlines() or ["?"])[0]
+        print(T("[git] ! there is a .git here but Git could not read it: %s. Do not run git init. Find the cause first") % short(why, 160))
+        return 1
+    print(T("[git] ! this folder is not managed with Git → recommend it to the user once, and when they approve, set up the repository. Steps: references/git-setup.md of the docs-as-wiki skill"))
+    print("  " + T("Do not run git init before approval. If this is a temporary folder the app gave, recommend choosing a folder on the computer first. If the user says no, write \"git\": false in .pk-docs.json"))
+    if not shutil.which("git"):
+        print("  " + T("Git is not installed on this device. Installing it is part of what to ask about"))
+    return 1
+
+
 def main(argv=None):
     import argparse
     setup_stdout()
@@ -1125,9 +1302,13 @@ def main(argv=None):
     p.add_argument("--lang", choices=pk_lang.LANGS)
     sp.add_parser("baseline")
     p = sp.add_parser("move")
-    p.add_argument("action", nargs="?", choices=["start", "next", "wait", "done"])
+    p.add_argument("action", nargs="?", choices=["start", "next", "changes", "synced", "wait", "done", "later"])
     p.add_argument("text", nargs="?")
     p.add_argument("--by")
+    p.add_argument("--ok", help="what the user said when approving the move")
+    p.add_argument("--now", action="store_true", help="the user knows the project is in use and said to do it now")
+    p.add_argument("--mine", nargs="*", help="commits this session made itself, not counted as someone working")
+    p.add_argument("--from", dest="orig", help="the original branch, when it cannot be found by itself")
     p.add_argument("--own")
     p.add_argument("--local", action="store_true")
     p = sp.add_parser("rules")
@@ -1146,8 +1327,7 @@ def main(argv=None):
         return {"rules": cmd_rules, "status-template": cmd_status_template}[cmd](None, args)
     root = repo_root()
     if root is None:
-        print(T("[docs check] must be run inside a Git repository"))
-        return 0 if cmd == "hook" else 1
+        return 0 if cmd == "hook" else no_git(cmd)
     fn = {"check": cmd_check, "hook": cmd_hook, "install": cmd_install, "init": cmd_init,
           "baseline": cmd_baseline, "rules": cmd_rules, "status-template": cmd_status_template,
           "links": cmd_links, "move": cmd_move, "sync": cmd_sync}[cmd]

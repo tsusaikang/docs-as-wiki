@@ -28,7 +28,7 @@ A web wiki of one project's progress records: what was decided, released, fixed 
 
 ## Install
 
-You need Git and Python 3.
+You need Git and Python 3.7 or later. Your project does not have to be a Git repository yet: the AI recommends it and can set it up for you.
 
 **Claude Code**
 
@@ -73,14 +73,15 @@ The AI answers in the language you use. Files the skill creates (rules, status d
 
 ## Before you install: what it changes
 
-- **It converts the document structure first.** The first time it is used in a Git repository that does not have its structure yet, the AI tells you, then starts converting the documents before your other request. It works in a separate Git worktree on a branch named `docs/wiki`. Your current branch stays as it is until you approve the result. To refuse, say `Don't convert this project.` Questions, read-only requests and urgent requests come first, and a document structure that someone designed on purpose is left alone.
+- **It asks once whether to convert your document structure.** If a Git repository does not have the skill's structure yet, the AI does what you asked first, then asks. Nothing starts before you agree. The conversion runs in a separate Git worktree on a branch named `docs/wiki`, and your current branch changes only after you approve the result. Say `Not now` and it does not ask again. It neither asks nor starts while the project looks busy: commits in the last 24 hours, uncommitted changes, or a merge or rebase in progress. It cannot see work on another computer that was not pushed. A document structure that someone designed on purpose is left alone.
 - **It adds files to the repository:** a marked rule block in your AI instruction file, `.pk-docs.json`, scripts in `tools/`, and a Git pre-commit hook. Later AI sessions in that repository read the rule block and follow it. The hook prints a short report and never blocks a commit. It does not overwrite a hook you already have.
+- **It recommends Git once.** If the folder is not under Git, the AI explains why it helps and asks. Only after you approve does it check for secrets, write `.gitignore`, and create the repository and first commit. Everything stays on your computer unless you ask for a remote, which is private by default. If you say no, it writes `"git": false` in `.pk-docs.json`, does not ask again, and leaves your document structure as it is.
 - **It fetches from your Git remote** when a check starts, and fast-forwards only when nothing can be overwritten. To turn this off, put `"pull": false` in `.pk-docs.json`.
 - **It writes down new facts.** If the AI confirms something new about the project while answering you, it records it. To prevent that, say `Just look, don't change anything.`
 
 ## Privacy
 
-Everything runs on your machine. The skill has no server, account or analytics, and sends nothing to its author. Its scripts use the network only for `git fetch` from remotes your repository already has. Details: [PRIVACY.md](https://github.com/tsusaikang/docs-as-wiki/blob/main/PRIVACY.md).
+Everything runs on your machine. The skill has no server, account or analytics, and sends nothing to its author. Its scripts use the network only for `git fetch` from remotes your repository already has. That command uses the Git sign-in already set up on your computer, as it does when you run it yourself. The scripts do not read, store or send the sign-in. Details: [PRIVACY.md](https://github.com/tsusaikang/docs-as-wiki/blob/main/PRIVACY.md).
 
 ## Update and remove
 
