@@ -32,7 +32,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path: sys.path.insert(0, HERE)
 try: from pk_lang import T
 except ImportError: raise SystemExit('✗ pk_lang.py must be in the same folder as pk_wiki.py → python3 <skill>/scripts/pk_docs.py sync --write')
-TOOL_VERSION = '3.2.1'   # docs-as-wiki skill version. pk_docs.py sync uses it to tell newer and older copies apart
+TOOL_VERSION = '3.3.0'   # docs-as-wiki skill version. pk_docs.py sync uses it to tell newer and older copies apart
 ROLES = {'en': ['decision', 'spec', 'procedure', 'event', 'research', 'overview'], 'ko': ['결정', '사양', '절차', '사건', '조사', '개요'],
          'ja': ['決定', '仕様', '手順', '出来事', '調査', '概要'], 'zh': ['决定', '规格', '流程', '事件', '调研', '概览']}
 COLUMNS = {'name': ('category', '분류', '分類', 'カテゴリ', '分类'), 'parent': ('parent', '상위', '上位', '上级'),
@@ -167,6 +167,12 @@ def ancestors(cats, c):
         p = todo.pop()
         if p not in seen: seen.add(p); todo += cats.get(p, ([], ''))[0]
     return seen
+
+
+def in_folder(f, g):
+    """Does path f match pattern g? * stays inside one folder, **/ covers every folder below"""
+    rx = ''.join({'**/': '(?:.*/)?', '**': '.*', '*': '[^/]*', '?': '[^/]'}.get(x) or re.escape(x) for x in re.split(r'(\*\*/|\*\*|\*|\?)', nfc(g)))
+    return re.fullmatch(rx, f) is not None
 
 
 class Node:
@@ -502,6 +508,19 @@ class Wiki:
         n = self.nodes.get(p)
         return (n is not None and n.role in self.history) or self.under(p, self.archive)
 
+    def unlisted(self):
+        """Files the inventory setting covers that no document in use links to or names. Naming only the folder does not count"""
+        errs, warns, pats = [], [], self.cfg.get('inventory') or []
+        pats = [pats] if isinstance(pats, str) else pats
+        skip = [g[1:] for g in pats if g.startswith('!')]
+        for g in (g for g in pats if not g.startswith('!')):
+            fs = [f for f in sorted(self.all) if in_folder(f, g) and not any(in_folder(f, x) for x in skip)]
+            if not fs: warns.append(T('inventory: no file matches "{0}"', g))
+            use = lambda p: p in self.nodes and self.nodes[p].kind in ('doc', 'entry') and not self.old(p)
+            loose = [f for f in fs if f not in self.nodes and not any(use(x[0]) for x in self.back.get(f, [])) and not any(use(x) for x in self.mentions(f))]
+            if loose: errs.append(T('inventory "{0}": {1} file(s) that no document mentions: {2}. Add each to the document that explains its part, or leave it out with "!pattern"', g, len(loose), ', '.join(loose[:5])) + (T(' and {0} more', len(loose) - 5) if len(loose) > 5 else ''))
+        return errs, warns
+
     def label(self, p):
         n = self.nodes.get(p)
         if n is None: return p
@@ -562,6 +581,7 @@ class Wiki:
             errs += list(dict.fromkeys(e))
         for k, ps in ids.items():
             if len(ps) > 1: errs.append(T('ID or alias "{0}" is used more than once: {1}', k, ", ".join(ps)))
+        e, x = self.unlisted(); errs += e; warns += x
         docs = [n for n in self.nodes.values() if n.kind == 'doc']
         orphan = [n.path for n in docs if not n.cats and not self.inbound(n.path)]
         if orphan: warns.append(T('{0} orphan document(s) (no incoming link and no category): {1}', len(orphan), ", ".join(orphan[:5])) + (T(' and {0} more', len(orphan) - 5) if len(orphan) > 5 else ''))

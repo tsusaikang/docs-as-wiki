@@ -14,7 +14,7 @@ import json
 import os
 import re
 
-TOOL_VERSION = "3.2.1"    # docs-as-wiki skill version
+TOOL_VERSION = "3.3.0"    # docs-as-wiki skill version
 LANGS = ("en", "ko", "ja", "zh")
 LANG_TAG = {"en": "en", "ko": "ko", "ja": "ja", "zh": "zh-Hans"}   # for the lang attribute of HTML
 NAMES = {"english": "en", "korean": "ko", "japanese": "ja", "chinese": "zh", "kr": "ko", "jp": "ja", "cn": "zh",
@@ -323,6 +323,9 @@ def block_lang(block):
 CATALOG = {}
 
 CATALOG["ko"] = {
+    "  ! This version can report files that no document mentions (inventory). If the move to the wiki removed a check like that, or a table of files it read, look in the Git history and turn it on: \"Setting up in an existing project\" in references/wiki.md": "  ! 이 판부터 어느 문서에도 적히지 않은 파일을 알릴 수 있다(inventory). 위키로 바꿀 때 그런 점검이나 그 점검이 읽던 파일 표를 없앴는지 Git 이력에서 보고, 있었으면 켠다: references/wiki.md의 「Setting up in an existing project」",
+    "inventory: no file matches \"{0}\"": "inventory: \"{0}\"에 맞는 파일이 없다",
+    "inventory \"{0}\": {1} file(s) that no document mentions: {2}. Add each to the document that explains its part, or leave it out with \"!pattern\"": "inventory \"{0}\": 어느 문서에도 적히지 않은 파일 {1}개: {2}. 그 부분을 설명하는 문서에 적거나 \"!패턴\"으로 뺀다",
     "the user said to convert later → do not ask before %s. Work in the current structure. If the user brings it up, start then": "사용자가 나중에 바꾸자고 했다 → %s 전에는 묻지 않는다. 지금 구조대로 일하고, 사용자가 먼저 꺼내면 그때 시작한다",
     "in use now: %s. Ask all the same, and say in the question what these signs are and that other work on the project has to stop during the move. If the user says now: move start --now": "지금 작업 중으로 보인다: %s. 그래도 묻되, 무엇이 걸렸는지와 전환하는 동안 이 프로젝트의 다른 작업을 멈춰야 한다는 것을 질문에 함께 적는다. 지금 하자고 하면: move start --now",
     "Ask as a question of its own at the end of the reply, with the choices now / later / never. Later: move later [--days N]. Never: move done --own \"<what the user said>\". In a scheduled run nobody answers, so do not ask there": "답의 끝에 따로 된 질문으로 묻고 「지금 / 나중에 / 안 함」 가운데 고르게 한다. 나중에: move later [--days N]. 안 함: move done --own \"<사용자가 한 말>\". 예약 실행처럼 답할 사람이 없는 때는 묻지 않는다",
@@ -823,6 +826,8 @@ CATALOG["ko"] = {
 }
 
 CATALOG["ja"] = {
+    "inventory: no file matches \"{0}\"": "inventory: \"{0}\" に合うファイルがない",
+    "inventory \"{0}\": {1} file(s) that no document mentions: {2}. Add each to the document that explains its part, or leave it out with \"!pattern\"": "inventory \"{0}\": どの文書にも書かれていないファイル {1} 件: {2}。その部分を説明する文書に書くか、\"!パターン\" で外す",
     "the user said to convert later → do not ask before %s. Work in the current structure. If the user brings it up, start then": "ユーザーが後で変換すると言った → %s より前には尋ねない。いまの構造で作業し、ユーザーから話が出たらそのとき始める",
     "in use now: %s. Ask all the same, and say in the question what these signs are and that other work on the project has to stop during the move. If the user says now: move start --now": "いま作業中のようだ: %s。それでも尋ね、何が見つかったかと、変換の間はこのプロジェクトの他の作業を止める必要があることを質問に書く。今やると言われたら: move start --now",
     "Ask as a question of its own at the end of the reply, with the choices now / later / never. Later: move later [--days N]. Never: move done --own \"<what the user said>\". In a scheduled run nobody answers, so do not ask there": "返答の最後に独立した質問として尋ね、「今 / 後で / しない」から選んでもらう。後で: move later [--days N]。しない: move done --own \"<ユーザーの言葉>\"。予約実行のように答える人がいないときは尋ねない",
@@ -1005,6 +1010,8 @@ CATALOG["ja"] = {
 }
 
 CATALOG["zh"] = {
+    "inventory: no file matches \"{0}\"": "inventory：没有文件匹配 \"{0}\"",
+    "inventory \"{0}\": {1} file(s) that no document mentions: {2}. Add each to the document that explains its part, or leave it out with \"!pattern\"": "inventory \"{0}\"：{1} 个文件没有任何文档提到：{2}。请写入说明该部分的文档，或用 \"!模式\" 排除",
     "the user said to convert later → do not ask before %s. Work in the current structure. If the user brings it up, start then": "用户说以后再转换 → %s 之前不要询问。在现有结构中工作，用户主动提起时再开始",
     "in use now: %s. Ask all the same, and say in the question what these signs are and that other work on the project has to stop during the move. If the user says now: move start --now": "目前似乎正在使用：%s。仍然要询问，并在问题中说明发现了什么，以及转换期间需要停止该项目的其他工作。如果用户说现在做：move start --now",
     "Ask as a question of its own at the end of the reply, with the choices now / later / never. Later: move later [--days N]. Never: move done --own \"<what the user said>\". In a scheduled run nobody answers, so do not ask there": "在回复末尾作为单独的问题提出，让用户从“现在 / 以后 / 不做”中选择。以后：move later [--days N]。不做：move done --own \"<用户的话>\"。定时运行等无人回答的情况下不要询问",

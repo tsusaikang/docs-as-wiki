@@ -1,7 +1,7 @@
 {
   "name": "docs-as-wiki",
   "displayName": "Docs as Wiki",
-  "version": "3.2.1",
+  "version": "3.3.0",
   "description": "Keeps a project's progress records and internal documents (CLAUDE.md, AGENTS.md, status, decisions, plans) as a wiki: short, linked and consistent across AI sessions. Can publish the records as a web wiki. Works in English, Korean, Japanese and Chinese.",
   "author": {
     "name": "tsusaikang",

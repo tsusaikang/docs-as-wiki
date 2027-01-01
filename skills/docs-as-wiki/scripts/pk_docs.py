@@ -55,7 +55,7 @@ except ImportError:
     raise SystemExit("✗ pk_lang.py must be in the same folder as pk_docs.py → python3 <skill>/scripts/pk_docs.py sync --write")
 
 VERSION = "2.1"           # version of the rule block
-TOOL_VERSION = "3.2.1"    # version of the scripts (docs-as-wiki skill version). sync uses it to tell newer and older copies apart
+TOOL_VERSION = "3.3.0"    # version of the scripts (docs-as-wiki skill version). sync uses it to tell newer and older copies apart
 TOOLS = ("pk_docs.py", "pk_lang.py", "records-check.py", "pk_wiki.py", "pk_web.py")   # scripts copied into the repository's tools/. Do not edit them in a project
 RECORDS_REL = "tools/records-check.py"
 WIKI_REL = "tools/pk_wiki.py"
@@ -1222,7 +1222,7 @@ def cmd_sync(root, args):
         print(T("[docs check] run sync with pk_docs.py from the skill path, not with the repository's copy:"))
         print(T("  python3 <skill>/scripts/pk_docs.py sync [--write]"))
         return 1
-    changed, todo, blocked = [], [], []
+    changed, todo, blocked, before_inventory = [], [], [], False
     cfg = load_config(root)
     newer = [(n, v) for n in TOOLS for v in [tool_version(read_work(root, "tools/" + n) or "")] if v and ver_tuple(v) > ver_tuple(TOOL_VERSION)]
     if newer:   # if even one is newer, leave the rest alone too. Mixed with old versions the tools would not fit together
@@ -1252,6 +1252,7 @@ def cmd_sync(root, args):
             print(T("  ✓ %s  v%s up to date") % (rel, TOOL_VERSION))
             continue
         v = tool_version(cur)
+        before_inventory = before_inventory or (name == "pk_wiki.py" and ver_tuple(v or "0") < (3, 3, 0))
         move = None
         if name == "records-check.py" and v is None:
             known, settings = legacy_records_settings(cur)
@@ -1286,6 +1287,8 @@ def cmd_sync(root, args):
         print("  ! " + b)
     for f, i, l in lines:
         print(T("  ! %s line %d calls the skill by its old name: \"%s\" → if it means this skill, change the name to docs-as-wiki") % (f, i, short(l, 60)))
+    if before_inventory and (cfg or {}).get("wiki") and "inventory" not in cfg["wiki"]:
+        print(T("  ! This version can report files that no document mentions (inventory). If the move to the wiki removed a check like that, or a table of files it read, look in the Git history and turn it on: \"Setting up in an existing project\" in references/wiki.md"))
     if "tools/pk_web.py" in changed and (cfg or {}).get("web"):
         print(T("  ! Building the web wiki again with the new version changes the files that are deployed. Where a push deploys, get the user's approval for the deployment before pushing"))
     if todo and not args.write:

@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.3.0 (2027-01-01)
+
+- New optional check: list file patterns in `wiki.inventory` of `.pk-docs.json`, such as `"src/**/*.js"`, and `pk_wiki.py check` reports as an error every matching file that no document in use links to or names. A pattern that starts with `!` leaves files out. Without the setting nothing changes.
+- During a conversion, the AI compares what the project's existing check tools report with what the new ones report, case by case. An old tool is kept when the new ones do not cover it, and anything no longer checked is shown to you before you approve.
+- When a project converted with an earlier version gets the new scripts, the AI is told to look for a check of this kind that the conversion removed, and to turn the new one on if there was one.
+
 ## 3.2.1 (2027-01-01)
 
 - When an updated skill is used in a project, it now also corrects an old name of the skill in the project's rule block, together with the script copies. Other sentences in the instruction files that use the old name are listed for the AI to correct. Folder and repository names are not changed.
