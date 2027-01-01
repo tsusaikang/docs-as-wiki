@@ -73,7 +73,7 @@ The AI answers in the language you use. Files the skill creates (rules, status d
 
 ## Before you install: what it changes
 
-- **It asks once whether to convert your document structure.** If a Git repository does not have the skill's structure yet, the AI does what you asked first, then asks. Nothing starts before you agree. The conversion runs in a separate Git worktree on a branch named `docs/wiki`, and your current branch changes only after you approve the result. Say `Not now` and it does not ask again. It neither asks nor starts while the project looks busy: commits in the last 24 hours, uncommitted changes, or a merge or rebase in progress. It cannot see work on another computer that was not pushed. A document structure that someone designed on purpose is left alone.
+- **It asks whether to convert your document structure.** If a Git repository does not have the skill's structure yet, the AI does what you asked first, then asks. Nothing starts before you agree. The conversion runs in a separate Git worktree on a branch named `docs/wiki`, and your current branch changes only after you approve the result. You choose now, later or never. It starts only if you say now. After later it asks again in 14 days, or when you said; after never it does not ask again. If the project looks busy (commits in the last 24 hours, uncommitted changes, or a merge or rebase in progress), it still asks and tells you what it found. Other work on the project has to stop during the conversion. It cannot see work on another computer that was not pushed. A document structure that someone designed on purpose is left alone.
 - **It adds files to the repository:** a marked rule block in your AI instruction file, `.pk-docs.json`, scripts in `tools/`, and a Git pre-commit hook. Later AI sessions in that repository read the rule block and follow it. The hook prints a short report and never blocks a commit. It does not overwrite a hook you already have.
 - **It recommends Git once.** If the folder is not under Git, the AI explains why it helps and asks. Only after you approve does it check for secrets, write `.gitignore`, and create the repository and first commit. Everything stays on your computer unless you ask for a remote, which is private by default. If you say no, it writes `"git": false` in `.pk-docs.json`, does not ask again, and leaves your document structure as it is.
 - **It fetches from your Git remote** when a check starts, and fast-forwards only when nothing can be overwritten. To turn this off, put `"pull": false` in `.pk-docs.json`.
@@ -90,6 +90,8 @@ Everything runs on your machine. The skill has no server, account or analytics, 
 | Claude Code | `claude plugin marketplace update docs-as-wiki`, then `claude plugin update docs-as-wiki@docs-as-wiki` | `claude plugin uninstall docs-as-wiki@docs-as-wiki` |
 | Codex | `codex plugin marketplace upgrade docs-as-wiki`, then `codex plugin add docs-as-wiki@docs-as-wiki` | `codex plugin remove docs-as-wiki@docs-as-wiki` |
 | Antigravity | Replace the folder | Delete the folder |
+
+After an update, the next time the skill is used in a project it also replaces the project's script copies in `tools/` with the new version and tells you. If your project has a web wiki that deploys on push, it asks before pushing the rebuilt pages.
 
 Removing the skill leaves your documents as they are. To remove its parts from a project as well, delete the rule block, `.pk-docs.json`, its scripts in `tools/` (`pk_docs.py`, `pk_wiki.py`, `pk_web.py`, `pk_lang.py`, `records-check.py`) and the pre-commit hook.
 

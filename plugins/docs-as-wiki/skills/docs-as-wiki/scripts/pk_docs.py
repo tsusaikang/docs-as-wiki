@@ -15,7 +15,7 @@ Python 3.6 or later, standard library only. macOS, Windows, Linux. Keep pk_lang.
   python3 tools/pk_docs.py init --read FILE... --status FILE... --archive FOLDER/... [--lang en|ko|ja|zh]
                                       creates the settings (.pk-docs.json) and takes the current commit as the baseline
   python3 tools/pk_docs.py move [start --by WHO --ok "WHAT THE USER SAID" [--now] [--mine COMMIT...] [--from BRANCH] | next "TO DO"
-                                      | changes | synced | wait | done [--own "REASON" [--local]] | later ["WHAT THE USER SAID"] [--local]]
+                                      | changes | synced | wait | done [--own "REASON" [--local]] | later ["WHAT THE USER SAID"] [--days N] [--local]]
                                       shows or records the state of the move to the new structure (internal documents and web records as a wiki).
                                       The state is in the structure section of .pk-docs.json, so every AI sees the same. Steps: references/move.md of the skill
   python3 tools/pk_docs.py baseline   takes the current commit as the new baseline
@@ -55,7 +55,7 @@ except ImportError:
     raise SystemExit("✗ pk_lang.py must be in the same folder as pk_docs.py → python3 <skill>/scripts/pk_docs.py sync --write")
 
 VERSION = "2.1"           # version of the rule block
-TOOL_VERSION = "3.2.0"    # version of the scripts (docs-as-wiki skill version). sync uses it to tell newer and older copies apart
+TOOL_VERSION = "3.2.1"    # version of the scripts (docs-as-wiki skill version). sync uses it to tell newer and older copies apart
 TOOLS = ("pk_docs.py", "pk_lang.py", "records-check.py", "pk_wiki.py", "pk_web.py")   # scripts copied into the repository's tools/. Do not edit them in a project
 RECORDS_REL = "tools/records-check.py"
 WIKI_REL = "tools/pk_wiki.py"
@@ -68,7 +68,8 @@ CONFIG = ".pk-docs.json"
 GEN = 1                   # generation of the structure a project should have. 1 = a wiki of internal documents with one home per topic, and a web wiki
 SKILL_URL = "https://github.com/tsusaikang/docs-as-wiki"            # public address to get the skill from. Empty: no advice to install it
 BRANCH = "docs/wiki"      # branch for the move. If the name is used for something else, add a suffix such as docs/wiki-2
-ACTIVE_HOURS = 24         # a project with changes this recent is taken to be in use, and no move is started in it
+ACTIVE_HOURS = 24         # a project with changes this recent is taken to be in use, and a move starts in it only when the user, told of it, says so
+LATER_DAYS = 14           # when the user says "later" without naming a time, the question comes back after this many days
 STALE_HOURS = 24          # when the move has been idle this long, the next session takes it over
 HOOK_MARK = "docs-as-wiki pk_docs hook"
 SCRIPT_REL = "tools/pk_docs.py"
@@ -228,6 +229,24 @@ def rule_state(text):
     return (ver, m.group(0).rstrip("\n").replace("project-knowledge 규칙", "docs-as-wiki 규칙") in [r.rstrip("\n") for r in RULES.values()])   # the same block when only the name is old
 
 
+OLD_NAME_RE = re.compile(r"(?<![A-Za-z0-9_/.-])(project-knowledge|md-housekeeping|records-pages|markdown-organizer|project-records)(?![A-Za-z0-9_/-]|\.[A-Za-z])")
+
+
+def old_names(root):
+    """The old name of this skill in the instructions: ([files whose rule block has only an old name], [(file, line number, line)] of sentences about the skill).
+    A folder, repository or address with that name, and a line that also gives the present name, do not count"""
+    blocks, lines = [], []
+    for f in detect_read(root):
+        t = read_work(root, f) or ""
+        m = BLOCK_RE.search(t)
+        if m and "project-knowledge" in m.group(0) and (rule_state(t) or (0, False))[1]:
+            blocks.append(f)
+        t = BLOCK_RE.sub(lambda m: "\n" * m.group(0).count("\n"), t)
+        lines += [(f, i, l.strip()) for i, l in enumerate(t.split("\n"), 1)
+                  if OLD_NAME_RE.search(l) and re.search(r"스킬|skill|スキル|技能", l, re.I) and "docs-as-wiki" not in l]
+    return blocks, lines
+
+
 OLD_READONLY_RE = re.compile(r"읽기\s*전용.{0,40}(확대|넓히|넓혀|쓰기\s*(작업|절차)|실행하지)")
 
 
@@ -353,6 +372,10 @@ def pull_safely(root):
 
 def now_iso():
     return time.strftime("%Y-%m-%dT%H:%M:%S%z")
+
+
+def day_after(days, start=None):
+    return time.strftime("%Y-%m-%d", time.localtime((start or time.time()) + days * 86400))
 
 
 def iso_time(s):
@@ -482,7 +505,7 @@ def behind(root, s):
 
 
 def move_state(root, cfg, net=True):
-    """(state, lines of explanation). State: done, none, active (in use, not to be started now), later (the user said not now), here (moving on this branch), busy (another session is doing it), stale (stopped), waiting (waiting for approval)"""
+    """(state, lines of explanation). State: done, none, active (not converted and in use: ask with the signs), later (the user said later, and it is not time yet), here (moving on this branch), busy (another session is doing it), stale (stopped), waiting (waiting for approval)"""
     one = lambda a: (git(a, root, check=False) or b"").decode("utf-8", "replace").strip()
     s = (cfg or {}).get("structure") or {}
     head = one(["symbolic-ref", "--short", "-q", "HEAD"])
@@ -493,16 +516,18 @@ def move_state(root, cfg, net=True):
     if s.get("state") in ("working", "waiting") and s.get("branch") == head:
         return "here", [T("moving on this branch") + (T(" · waiting for approval") if s["state"] == "waiting" else ""), T("Next: ") + (s.get("next") or T("in the order of references/move.md"))] + behind(root, s)
     found = wiki_branch(root, net)
+    until = one(["config", "--get", "pk-docs.later"])
     if s.get("state") == "later" and (not found or iso_time(s.get("at")) >= found[0]):
-        return "later", [T("the user chose not to convert for now (%s) → do not ask again. Work in the current structure and convert only when the user says so") % (s.get("at") or "?")[:10]]
-    wait = T("the project is in use (%s) → do not start a move, not even in a copy, and do not ask about it now. Do the original request in the current structure. Only if the user, knowing this, says to do it now: move start --now")
+        until = max(until, s.get("until") or day_after(LATER_DAYS, iso_time(s.get("at"))))
+    if until > now_iso()[:10]:
+        return "later", [T("the user said to convert later → do not ask before %s. Work in the current structure. If the user brings it up, start then") % until]
+    wait = [T("in use now: %s. Ask all the same, and say in the question what these signs are and that other work on the project has to stop during the move. If the user says now: move start --now"),
+            T("Ask as a question of its own at the end of the reply, with the choices now / later / never. Later: move later [--days N]. Never: move done --own \"<what the user said>\". In a scheduled run nobody answers, so do not ask there")]
     if not found:
         signs = in_use(root)
         first = (T("not converted to the new structure yet") if adopted(root, cfg) else T("this project has not adopted the skill yet"))
-        if signs:
-            return "active", [first + " · " + wait % ", ".join(signs[:3])]
-        return "none", [first + T(" → do the original request first, then ask the user once whether to convert. Before they approve, do not start, not even in a copy. Steps: references/move.md of the docs-as-wiki skill"),
-                        T("If the user says not now, record it with move later, so that it is not asked again"),
+        return "active" if signs else "none", [first + T(" → do the original request first, then ask the user once whether to convert. Before they approve, do not start, not even in a copy. Steps: references/move.md of the docs-as-wiki skill"),
+                        ] + ([wait[0] % ", ".join(signs[:3])] if signs else []) + [wait[1],
                         T("Convert only progress records and internal documents, not what the project produces for its readers. If someone designed the document structure on purpose, do not convert it and follow \"Projects with a structure of their own\" in those steps"),
                         T("If you do not have the skill: ") + (T("it is available at %s. Tell the user and install it after they approve. If it is not installed, ") % SKILL_URL if SKILL_URL else "") + T("do not change the structure and work in the current one with the instructions and the check command in tools/ alone")]
     last, ref, s = found
@@ -515,14 +540,14 @@ def move_state(root, cfg, net=True):
         return "busy", [T("another session is converting (%s) → do not start another move. Do the original request in the current structure") % who]
     signs = [] if s.get("now") else in_use(root)
     if signs:
-        return "active", [T("the move has stopped (%s)") % who + " · " + wait % ", ".join(signs[:3])]
-    return "stale", [T("the move has stopped (%s)") % who + (T(" → the user approved this move. Take it over in a copy of that branch and finish it: move start --by <me>") if s.get("ok") else T(" → do the original request first, then ask the user once whether to continue it. If they say not now, record it with move later")), T("Next: ") + (s.get("next") or T("look at the last commit of the branch"))]
+        return "active", [T("the move has stopped (%s)") % who + T(" → do the original request first, then ask the user once whether to continue it"), wait[0] % ", ".join(signs[:3]), wait[1]]
+    return "stale", [T("the move has stopped (%s)") % who + (T(" → the user approved this move. Take it over in a copy of that branch and finish it: move start --by <me>") if s.get("ok") else T(" → do the original request first, then ask the user once whether to continue it")), T("Next: ") + (s.get("next") or T("look at the last commit of the branch"))] + ([] if s.get("ok") else wait[1:])
 
 
 def cmd_move(root, args):
     cfg = load_config(root)
     if args.local and (args.action == "later" or args.action == "done" and args.own):
-        git(["config", "pk-docs.own", args.own if args.action == "done" else T("not now, %s") % now_iso()[:10]], root)
+        git(["config", "pk-docs.own", args.own] if args.action == "done" else ["config", "pk-docs.later", day_after(args.days)], root)
         print(T("✓ Recorded only in the Git settings of this device. The files of the repository are unchanged"))
         return 0
     if cfg is None and args.action:
@@ -580,7 +605,7 @@ def cmd_move(root, args):
         if state in ("busy", "waiting", "done", "here"):
             print("✗ " + lines[0])
             return 1
-        s = {"state": "later", "at": now_iso()}
+        s = {"state": "later", "at": now_iso(), "until": day_after(args.days)}
         if args.text:
             s["why"] = args.text
         todo = T("Commit it on the original branch, so that other AIs and devices do not ask again either")
@@ -710,6 +735,11 @@ def cmd_check(root, args):
     elif not rules_found[1]:
         warns.append((T("the text of the rule block differs from the official text (someone edited it)"),
                       T("Restore it with python3 %s rules --write <instruction file>. If there is a reason to change it, ask the user") % SCRIPT_REL))
+    blocks, lines = old_names(root)
+    if blocks:
+        warns.append((T("the rule block has the old name of the skill (%s)") % ", ".join(blocks), T("sync --write of the docs-as-wiki skill corrects it together with the script copies. Without the skill: python3 %s rules --write <instruction file>") % SCRIPT_REL))
+    if lines:
+        warns.append((T("the instructions call the skill by its old name: %s") % ", ".join("%s:%d" % x[:2] for x in lines[:5]), T("If the sentence means this skill, change the name to docs-as-wiki. Leave the names of folders, repositories and past records")))
     for w in tool_copy_warnings(root):
         warns.append(w)
     wiki = wiki_line(root, cfg, warns)
@@ -1242,14 +1272,26 @@ def cmd_sync(root, args):
             with io.open(os.path.join(root, rel), "w", encoding="utf-8", newline="\n") as f:
                 f.write(new)
             changed.append(rel)
+    names, lines = old_names(root)
+    for f in names:
+        todo.append(T("%s: old name in the rule block → docs-as-wiki") % f)
+        if args.write:
+            t = read_work(root, f)
+            with io.open(os.path.join(root, f), "w", encoding="utf-8", newline="\n") as h:
+                h.write(BLOCK_RE.sub(lambda m: m.group(0).replace("project-knowledge", "docs-as-wiki"), t, count=1))
+            changed.append(f)
     for t in todo:
         print("  %s %s" % ("→" if args.write else "○", t))
     for b in blocked:
         print("  ! " + b)
+    for f, i, l in lines:
+        print(T("  ! %s line %d calls the skill by its old name: \"%s\" → if it means this skill, change the name to docs-as-wiki") % (f, i, short(l, 60)))
+    if "tools/pk_web.py" in changed and (cfg or {}).get("web"):
+        print(T("  ! Building the web wiki again with the new version changes the files that are deployed. Where a push deploys, get the user's approval for the deployment before pushing"))
     if todo and not args.write:
-        print(T("[docs check] there are copies to replace → same command with --write"))
+        print(T("[docs check] there is something to replace → same command with --write"))
     elif changed:
-        print(T("[docs check] replaced %d copy(ies). Run check and commit them together") % len(changed))
+        print(T("[docs check] replaced %d file(s). Run check and commit them together") % len(changed))
     elif not blocked:
         print(T("[docs check] all script copies in the repository match the skill version (v%s)") % TOOL_VERSION)
     return 1 if blocked else 0
@@ -1307,6 +1349,7 @@ def main(argv=None):
     p.add_argument("--by")
     p.add_argument("--ok", help="what the user said when approving the move")
     p.add_argument("--now", action="store_true", help="the user knows the project is in use and said to do it now")
+    p.add_argument("--days", type=int, default=LATER_DAYS, help="with later: ask again after this many days")
     p.add_argument("--mine", nargs="*", help="commits this session made itself, not counted as someone working")
     p.add_argument("--from", dest="orig", help="the original branch, when it cannot be found by itself")
     p.add_argument("--own")

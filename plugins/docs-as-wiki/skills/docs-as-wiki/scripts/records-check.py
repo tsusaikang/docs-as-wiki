@@ -27,7 +27,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path: sys.path.insert(0, HERE)
 try: from pk_lang import T
 except ImportError: raise SystemExit('✗ pk_lang.py must be in the same folder as records-check.py → python3 <skill>/scripts/pk_docs.py sync --write')
-TOOL_VERSION = '3.2.0'   # docs-as-wiki skill version. pk_docs.py sync uses it to tell newer and older copies apart
+TOOL_VERSION = '3.2.1'   # docs-as-wiki skill version. pk_docs.py sync uses it to tell newer and older copies apart
 CONFIG = '.pk-docs.json'
 DEFAULTS = {'dir': 'site/records',            # folder of record pages from the repository root (its index.html is the list). For a site served at the root, the site folder (e.g. 'site')
             'url_prefix': '/records/',        # address of the list. A page is url_prefix + '<slug>/'. '/' when the site is served at its domain root

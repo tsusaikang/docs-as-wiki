@@ -6,7 +6,7 @@ Read this when the `[structure]` line of the check command says "not converted t
 
 **Check at the moment this skill is used, without the user having to say so, and if it is not done yet, ask the user once whether to convert.** Before they approve, do not start, not even in a copy. Do not hold up the request: do it first, in the current structure, and ask at the end of that reply. Get approval again before applying the result to the original.
 
-**Do not start in a project someone is working on.** Even if everything is converted in a copy, the original changes meanwhile. The check counts these as signs: commits in the last 24 hours on any branch, uncommitted changes in any folder of the repository, a merge or rebase in progress. With such signs, do not ask either; do the request and leave the move for when the work has stopped. Work that another device has not committed or pushed cannot be seen, so mention that when you ask.
+**Do not start by yourself in a project someone is working on.** Even if everything is converted in a copy, the original changes meanwhile. The check counts these as signs: commits in the last 24 hours on any branch, uncommitted changes in any folder of the repository, a merge or rebase in progress. The signs do not cancel the question, because a project worked on every day would then never be asked about. Ask once all the same, name the signs, and start only if the user, knowing them, says now. Work that another device has not committed or pushed cannot be seen, so mention that when you ask.
 
 ## What to do in each state
 
@@ -16,8 +16,8 @@ The state is in the `structure` section of `.pk-docs.json`. During the move, the
 |---|---|
 | new structure | Do the original request |
 | not converted yet, or the skill not adopted yet | See whether the project has a structure of its own. If not, do the original request, then ask as in "Order of the move" below |
-| the project is in use | Do the original request in the current structure. Do not start and do not ask now. If the user brings it up, tell them the signs; if they still say to do it now, start with `--now` |
-| the user chose not to convert for now | Do the original request in the current structure. Do not ask again. Start only when the user says so |
+| the same, with "in use now" | The same, and the question names the signs and says that other work on the project has to stop during the move. If the user says now, start with `--now` |
+| the user said to convert later | Do the original request in the current structure. Do not ask before the date shown. From that date it is asked once more |
 | moving on this branch | Continue from "Next" |
 | another session is converting | Do not start another. Do the original request in the current structure |
 | the move has stopped | If the user approved it, take over that branch and finish it. If there is no record of approval, do the original request and ask once whether to continue |
@@ -27,9 +27,9 @@ If the user said "only look" or "do not change anything", do not ask; say in one
 
 ## Order of the move
 
-1. **Ask the user once, in two or three sentences.** That this project's progress records and internal documents can be converted to the new structure, that what the project produces for its readers is not touched, that it is done in a copy so the original changes only after they approve the result, and whether anyone is working on the project now, on this or another device. Then wait for the answer; do not prepare a copy meanwhile.
-   - **Approved**: go on to 2.
-   - **Not now**: `pk_docs.py move later "<what the user said>"`, committed on the original branch, so that no session asks again. In a project without settings of this skill, add `--local`.
+1. **Ask the user once.** Put it at the end of the reply as a question of its own, such as "Shall I convert this project's documents to a wiki?", with the choices now, later and never. Use the app's choice card if there is one. A line in a list of what was not done is not a question, and the user will miss it. Say in two or three sentences that this project's progress records and internal documents can be converted to the new structure, that what the project produces for its readers is not touched, that it is done in a copy so the original changes only after they approve the result, and that other work on the project, also on other devices, has to stop until it is applied. If the check showed signs of use, name them in plain words, such as "there were 2 commits today". In a scheduled run or another session in which nobody answers, do not ask. After asking, do not prepare a copy until they answer.
+   - **Now**: go on to 2. If there were signs of use, start with `--now`.
+   - **Later**: `pk_docs.py move later "<what the user said>"`, committed on the original branch. No session asks again for 14 days. If the user names a time, give it with `--days <number>`. In a project without settings of this skill, add `--local`. Tell the user when it will be asked again and that they can bring it up any time.
    - **Never**: see the end of this section.
    - **No answer**: do not ask again in this conversation, and do not start.
 2. **Make a copy and record that it started.** Use `git worktree add -b docs/wiki ../<folder>-wiki` or a separately cloned folder. Do not switch the branch of a folder another session uses. Uncommitted changes do not come into the copy. If the copy has no settings file, create it with `pk_docs.py init`, then run `pk_docs.py move start --by "<AI name and date>" --ok "<what the user said, date>"` and commit. It records from which commit of the original the copy was made, and refuses if the project is in use. Commits you made yourself in this conversation are not someone else working: name them with `--mine <commit>...`. Add `--now` only when the user knows about the signs and says to do it now. Everything below stays the same with `--now`.

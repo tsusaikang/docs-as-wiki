@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.2.1 (2027-01-01)
+
+- When an updated skill is used in a project, it now also corrects an old name of the skill in the project's rule block, together with the script copies. Other sentences in the instruction files that use the old name are listed for the AI to correct. Folder and repository names are not changed.
+- This also applies to projects that have not been converted to the new structure.
+- If pushing deploys your web wiki, the AI asks before it pushes pages rebuilt with the new version.
+- The AI now asks about converting the document structure even while the project looks busy, because a project worked on every day was never asked about. It names what it found, and starts only if you say now.
+- The question has three answers: now, later and never. After later it asks again in 14 days, or when you said. In 3.2.0, `Not now` meant it never asked again.
+- Runs in which nobody can answer, such as scheduled ones, do not ask.
+
 ## 3.2.0 (2027-01-01)
 
 - In a folder that is not under Git, the AI recommends Git once and sets it up only after you approve: `.gitignore`, a check for secrets, the repository and the first commit. Set `"git": false` in `.pk-docs.json` to decline.
