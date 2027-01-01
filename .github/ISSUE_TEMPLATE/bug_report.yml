@@ -1,0 +1,31 @@
+name: Bug report
+description: Something did not work as described. 한국어·日本語·中文 OK.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Issues are public. Remove private names, paths and document contents first.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What did you ask the AI to do?
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: AI app, operating system and skill version
+      placeholder: Claude Code 2.1, macOS 15, docs-as-wiki 3.0.0
+    validations:
+      required: true
+  - type: textarea
+    id: check
+    attributes:
+      label: Output of python3 tools/pk_docs.py
+      render: text

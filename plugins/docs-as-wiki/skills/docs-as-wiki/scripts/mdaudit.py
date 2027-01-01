@@ -1,19 +1,23 @@
 #!/usr/bin/env python3
-"""docs-as-wiki 보조 스크립트(문서 인벤토리·절 크기·항목 수·줄 손실 검사).
+"""docs-as-wiki helper (document inventory, section sizes, item counts, lost-line check).
 
-  mdaudit.py inventory <폴더> [--exclude 패턴 ...]
-      폴더 아래 *.md 를 줄·바이트 순으로 표시(.git, node_modules, bin, obj 기본 제외).
-  mdaudit.py sections <파일.md> [--level 2]
-      해당 레벨 헤딩별 문자 수·줄 수. 어느 절이 비대한지 한눈에.
-  mdaudit.py items <파일.md> [--live 정규식] [--done 정규식]
-      최상위 불릿('- ' 시작) 블록을 살아있는/완료 로 분류해 개수 보고.
-      기본: live = r"^- \\[(미반영|보류|확인|TODO|OPEN)",  done = r"^- ※ .*완료|^- \\[(완료|DONE)"
-  mdaudit.py verify --orig <파일...> --new <파일 또는 폴더...>
-      정리 전 파일들의 비어 있지 않은 모든 줄이 정리 후 파일 집합 어딘가에 있는지(줄 손실 검사),
-      한글 \\uXXXX 이스케이프 여부를 검사.
+  mdaudit.py inventory <folder> [--exclude PATTERN ...]
+      Shows *.md under the folder by lines and bytes (.git, node_modules, bin and obj are excluded by default).
+  mdaudit.py sections <file.md> [--level 2]
+      Characters and lines per heading of that level, to see at a glance which section is bloated.
+  mdaudit.py items <file.md> [--live REGEX] [--done REGEX]
+      Sorts top-level bullets (starting with '- ') into open and finished ones and reports the counts.
+      The defaults cover common English, Korean, Japanese and Chinese markers such as [TODO], [미반영], [未対応], [待办] and [DONE], [완료], [完了], [完成].
+  mdaudit.py verify --orig <files...> --new <files or folders...>
+      Checks that every non-empty line of the files before cleanup exists somewhere in the files after it (lost-line check),
+      and looks for \\uXXXX escapes of Hangul, kana and Han characters.
 """
 import argparse, re, sys
 from pathlib import Path
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from pk_lang import T
 
 SKIP = {".git", "node_modules", "bin", "obj", ".venv", "__pycache__"}
 
@@ -44,7 +48,7 @@ def cmd_inventory(a):
 def cmd_sections(a):
     lines = Path(a.file).read_text(encoding="utf-8", errors="replace").split("\n")
     pat = re.compile(r"^#{1,%d} " % a.level)
-    cur, n_chars, n_lines = "(머리말)", 0, 0
+    cur, n_chars, n_lines = T("(before the first heading)"), 0, 0
     rows = []
     for l in lines:
         if pat.match(l):
@@ -79,9 +83,9 @@ def cmd_items(a):
         if live.search(head): nl += 1; live_lines += e - s
         elif done.search(head): nd += 1; done_lines += e - s
         else: no += 1
-    print(f"살아있는 항목 {nl}개 ({live_lines}줄) / 완료 항목 {nd}개 ({done_lines}줄) / 기타 불릿 {no}개")
+    print(T("open items {0} ({1} lines) / finished items {2} ({3} lines) / other bullets {4}", nl, live_lines, nd, done_lines, no))
     if nd and nl:
-        print(f"완료:살아있는 = {nd/nl:.1f}:1 — 3:1을 넘으면 완료 상세 이관을 검토")
+        print(T("finished:open = {0}:1. Above 3:1, consider moving the details of finished items out", format(nd/nl, ".1f")))
 
 
 def cmd_verify(a):
@@ -97,15 +101,15 @@ def cmd_verify(a):
     for x in a.orig:
         orig = Path(x).read_text(encoding="utf-8", errors="replace").split("\n")
         miss = [l for l in orig if l.strip() and l not in new_lines]
-        print(f"[{x}] 원본 {len(orig)}줄 중 정리 후 어디에도 없는 줄: {len(miss)}")
+        print(T("[{0}] of {1} original lines, lines that are nowhere after the cleanup: {2}", x, len(orig), len(miss)))
         for l in miss[: a.show]:
             print("   ", l[:120])
         bad += len(miss)
-    esc = re.compile(r"\\u(A[C-F]|[BCD][0-9A-F])[0-9A-F]{2}")
+    esc = re.compile(r"\\u(?:(?:A[C-F]|[5-9BCD][0-9A-F]|4[EF])[0-9A-F]{2}|30[4-9A-F][0-9A-F])")
     for f in new_files:
         n = len(esc.findall(f.read_text(encoding="utf-8", errors="replace")))
-        if n: print(f"⚠ 한글 이스케이프 {n}건: {f}"); bad += n
-    print("결과:", "OK(손실 0·이스케이프 0)" if bad == 0 else f"확인 필요 {bad}건 — 의도한 변경(헤딩·재작성 절)인지 하나씩 대조")
+        if n: print(T("⚠ {0} escaped character(s): {1}", n, f)); bad += n
+    print(T("Result:"), T("OK (no lost lines, no escapes)") if bad == 0 else T("{0} to look at: compare one by one whether each change was intended (headings, rewritten sections)", bad))
     sys.exit(0 if bad == 0 else 1)
 
 
@@ -115,8 +119,8 @@ def main():
     p = sp.add_parser("inventory"); p.add_argument("folder"); p.add_argument("--exclude", nargs="*", default=[]); p.set_defaults(f=cmd_inventory)
     p = sp.add_parser("sections"); p.add_argument("file"); p.add_argument("--level", type=int, default=2); p.set_defaults(f=cmd_sections)
     p = sp.add_parser("items"); p.add_argument("file")
-    p.add_argument("--live", default=r"^- \[(미반영|보류|확인|TODO|OPEN)")
-    p.add_argument("--done", default=r"^- ※ .*완료|^- \[(완료|DONE)|^- ~~"); p.set_defaults(f=cmd_items)
+    p.add_argument("--live", default=r"^- \[(미반영|보류|확인|TODO|OPEN|未対応|保留|要確認|待办|待确认)")
+    p.add_argument("--done", default=r"^- ※ .*완료|^- \[(완료|DONE|完了|完成)|^- ~~"); p.set_defaults(f=cmd_items)
     p = sp.add_parser("verify"); p.add_argument("--orig", nargs="+", required=True); p.add_argument("--new", nargs="+", required=True)
     p.add_argument("--show", type=int, default=15); p.set_defaults(f=cmd_verify)
     a = ap.parse_args(); a.f(a)

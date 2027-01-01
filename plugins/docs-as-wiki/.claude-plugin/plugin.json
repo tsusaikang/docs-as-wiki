@@ -1,7 +1,8 @@
 {
   "name": "docs-as-wiki",
-  "version": "3.0.0",
-  "description": "Keeps a project's working documents (CLAUDE.md, AGENTS.md, status notes) short, connected and consistent across AI sessions, and can build a web wiki from them. Korean-language skill. 프로젝트 문서가 불어나거나 어긋나지 않게 관리하고 위키로 연결하는 스킬.",
+  "displayName": "Docs as Wiki",
+  "version": "3.1.0",
+  "description": "Keeps a project's progress records and internal documents (CLAUDE.md, AGENTS.md, status, decisions, plans) as a wiki: short, linked and consistent across AI sessions. Can publish the records as a web wiki. Works in English, Korean, Japanese and Chinese.",
   "author": {
     "name": "tsusaikang",
     "url": "https://github.com/tsusaikang"
@@ -14,6 +15,7 @@
     "wiki",
     "claude-md",
     "agents-md",
-    "korean"
+    "knowledge-management",
+    "project-notes"
   ]
 }

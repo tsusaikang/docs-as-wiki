@@ -1,113 +1,136 @@
 ---
 name: docs-as-wiki
-description: "프로젝트의 업무 문서·데이터(AI용 md 포함)와 웹 기록 페이지를 하나의 연결망으로 관리한다. 운영 문서 정리(AGENTS.md·CLAUDE.md·GEMINI.md·인수인계·백로그·일지 비대화, 날짜 사본 난립, 문서 간 모순·깨진 링크), 웹 기록 페이지 도입·추가·갱신('기록해 둬', '웹에 올려 둬', /records/, 휴대폰 가독성), 문서 수정 뒤 어느 페이지·요약을 고쳐야 하는지 점검, 누적된 낡은 상태·중복·누락 연결의 복구, 늘어난 내부 문서를 위키처럼 연결·분류하기, 사람이 보는 웹 위키 만들기, 세션마다 읽는 문서가 다시 불어나지 않게 하는 도입·점검('이 프로젝트는 docs-as-wiki 스킬을 쓴다', 'docs-as-wiki로 문서 점검해 줘'), 조율자(오케스트레이터)가 여러 스레드에 일을 맡기는 프로젝트에서 누가 어디에 기록하는지 정할 때 사용한다. 이 스킬이 도입된 프로젝트에서는 사실·결정·상태·조건·근거를 의미 있게 추가·변경·삭제할 때, 그리고 확인·조회 요청 중에 프로젝트와 관련된 새 사실(받은 회신, 확인한 결과, 바뀐 상태)을 확인했을 때 이름을 부르지 않아도 적용해 기록까지 한다. project-knowledge(·md-housekeeping·records-pages·markdown-organizer·project-records)는 이 스킬의 옛 이름이다. 지침이 그 이름으로 부르고 저장소에 tools/pk_docs.py나 .pk-docs.json이나 「문서 쓰기 규칙」 블록이 있으면 이 스킬을 쓴다. '조회만 해'·'고치지 마'처럼 기록하지 말라고 한 요청, 단순 문장 교정, 코드 리팩터링, 블로그 같은 일반 글쓰기에는 쓰지 않는다."
+description: "Runs a project's progress records and the internal documents it works from as a linked, consistent wiki. Use when setting up or checking project documents; when AGENTS.md, CLAUDE.md, handover, status or backlog files are bloated, duplicated, outdated, contradicting or badly linked; when recording or publishing results ('write this down', '기록해 둬', '記録しておいて', '记录下来'); when finding what else a document change affects; when linking and categorizing internal documents or building a web wiki for people; and when an orchestrator and several sessions share documents. In a project that already uses it (tools/pk_docs.py, .pk-docs.json or its rule block), applies without being named whenever a fact, decision, status or condition changes or a new one is confirmed, even during a lookup. Formerly project-knowledge. Not for content the project produces for its readers (manuals, reference collections), requests that say to only look or change nothing, typo fixes, code refactoring or general writing."
 ---
 
-# 문서를 위키로 (docs-as-wiki)
+# Docs as wiki (docs-as-wiki)
 
-프로젝트가 업무에 쓰는 문서·데이터와 사람이 찾아보는 웹 기록을 함께 유지한다. **이 파일이 공통 원칙·적용 조건·작업 선택·완료 기준의 정본이다.** `references/`의 파일은 해당 작업의 세부 절차일 뿐 독립된 원칙이나 완료 기준을 두지 않는다.
+Keeps two things as a wiki: the records of how a project is going, for people to look up, and the internal documents the project works from. **This file is the official source for the shared principles, when to apply the skill, how to choose the work, and the completion criteria.** Files in `references/` only hold detailed steps for particular work. They have no principles or completion criteria of their own.
 
-## 적용 조건
+Needs Git and Python 3.7 or later. `<skill>` below is the folder this file is in. Without `python3`, run the same file with `py -3` or `python`.
 
-- **적용한다**: 사용자가 정리·기록·점검·복구를 요청할 때. 그리고 이 스킬이 도입된 프로젝트(지침에 규칙 블록이 있거나 기록 페이지·문서 지도가 있는 프로젝트)에서 시작할 때·세션마다 읽는 문서에 적을 때·커밋할 때, 사실·결정·상태·조건·근거를 의미 있게 추가·변경·삭제할 때 — 사용자가 스킬 이름을 다시 말하지 않아도 적용한다.
-- **적용하지 않는다**: 사용자가 조회만·수정 금지를 명시한 요청(이때도 기록할 사실이 있으면 한 줄로 알린다), 오탈자 수준의 문장 교정, 일회성 답변, 코드 자체의 리팩터링, 일반 글쓰기. 이런 요청을 정리 작업으로 넓히지 않는다.
-- **옛 이름**: `project-knowledge`(v2까지)·`md-housekeeping`·`records-pages`·`markdown-organizer`·`project-records`는 이 스킬의 옛 이름이다. 지침이나 사용자가 옛 이름을 부르고 저장소에 이 스킬의 흔적(`tools/pk_docs.py`, `.pk-docs.json`, 「문서 쓰기 규칙」 블록)이 있거나 사용자가 이 스킬을 뜻한 것이 분명하면 이 스킬을 쓴다. `project-knowledge`는 다른 사람의 스킬이나 claude.ai 프로젝트의 지식 기능을 가리키기도 하니, 흔적이 없고 뜻이 분명하지 않으면 그쪽으로 보고 나서지 않는다. 같은 이름의 스킬이 따로 설치돼 있으면 다른 사람이 만든 별개의 스킬일 수 있다. `scripts/pk_docs.py`가 들어 있으면 이 스킬의 옛 판이다. 그때는 옛 판의 지시를 따르지 않고 이 스킬만 쓰며, 두 개가 겹치니 옛 판을 지워도 된다고 사용자에게 한 번 알린다. 들어 있지 않으면 별개의 스킬이니 그대로 둔다. 어느 쪽이든 직접 지우지 않는다.
+**Contents**: What it covers · Language · When to apply · What to do first · Principles · Choosing the work · Checking the actual material · Links, backlinks, categories · Order for applying a change · Repairing accumulated problems · Versions and preservation · Connecting to the project's instructions · Completion criteria and report
 
-## 쓰기 시작할 때 먼저 하는 일
+## What it covers
 
-이 스킬을 프로젝트에서 쓰게 되면, 요청이 무엇이든 저장소 안에서 **스킬 쪽** 점검을 먼저 돌린다: `python3 <스킬>/scripts/pk_docs.py`. 저장소의 사본은 옛 판일 수 있다. 세 가지를 한 번에 본다. 사용자가 「조회만」이라고 했으면 `check --no-pull`로 돌린다.
+| | What | Examples | This skill |
+|---|---|---|---|
+| 1 | **Progress records** of the project | What was decided and why, released, fixed, found out, spent, and how things are run | Keeps them as a wiki, on the web for people when wanted |
+| 2 | **Internal documents** the project works from | Instructions, current state, plans, specs, procedures, research notes | Keeps them as a wiki |
+| 3 | **What the project produces for its readers** | Product manual, help center, articles, and in a project whose purpose is to provide information, that information itself (a family archive, a reference collection) | **Leaves its form alone** |
 
-1. **`[원격]`**: 원격의 새 커밋을 안전할 때 받아 온다. **사용자에게 `git pull`을 부탁하지 않는다.** 방금 바뀐 지침·상태 문서가 나오면 다시 읽는다. 받지 못했다고 나오면 `references/metadata-and-checks.md`의 '원격에서 받기'를 따른다.
-2. **`[구조]`**: 새 구조인지 본다. **아직 아니거나 멈춰 있으면 이번 요청보다 먼저 `references/move.md`대로 바꾼다.** 사용자가 전환을 따로 말해야 하는 것이 아니다. 남의 프로젝트도 같다. 누가 일부러 설계한 문서 구조가 있을 때만 바꾸지 않고 알린다.
-3. **스크립트 사본**: 낡았으면 `sync --write`로 바꾼다(아래 '작업 선택').
+- Tell them apart by what a document is about, not by its format or folder. "How is this project going, and how do we work on it?" is 1 or 2. "What the project exists to tell its readers" is 3, even if it is Markdown, sits in `docs/`, is published at `/records/` or is already a wiki.
+- Do not convert, split, recategorize or move 3, and do not count it as documents not converted yet. Its form is the choice of the person who runs the project. Work on it only when the user asks, in the project's own way.
+- If a changed fact also appears in 3, it is still part of what the change affects. Correct the sentence there the way the project does it, without changing the form.
+- If it is unclear whether something is 1, 2 or 3, ask the user before converting it.
 
-## 필수 원칙
+## Language
 
-- **완료 단위는 수정한 파일이 아니라 변경한 내용의 의미적 영향 범위다.** 사실·결정·상태·조건·근거의 추가·변경·삭제가 정본, 관련 문서·데이터, 웹 본문, 홈·목록·검색·상세 화면, 다음 행동에 미치는 영향을 찾는다. 한 사실은 정본 한 곳에만 쓰고 다른 곳은 링크하거나 정본에서 생성한다. 함께 고치는 곳은 그 사실을 이미 담고 있어 낡게 된 문장뿐이다.
-- **세션마다 읽는 문서(지침, 지금 상태, 열린 항목)에는 지금 하는 일에 필요한 것만 둔다.** 지난 경과·끝난 일의 상세·특정 작업의 긴 절차는 보관 문서에 두고 위치만 적는다. 적기 전에 가른다: 바뀐 것은 그 문장을 고치고, 새로 정해진 것은 그 주제의 자리 한 곳에, 경과·확인 과정은 커밋 메시지에. 상태 문서는 날짜·세션 절 없이 칸을 고쳐 쓴다. 크기 한도는 두지 않는다.
-- **마크다운과 웹 기록을 하나의 연결망으로 관리한다.** 웹에 게시되지 않는 AI용 마크다운도 포함해 내부 문서끼리, 웹 기록끼리, 두 영역 사이의 직접 연결·역참조·분류 탐색을 마련한다. 매번 양쪽 영향을 판단하되 실제로 영향받는 곳만 고친다. 모든 내부 문서를 웹에 복제하거나 관계망 전체를 공개한다는 뜻이 아니다.
-- **사실은 업무 문서·데이터 정본에 보관한다.** 새 사실·계산·결정과 이유는 그 주제를 원래 다루는 문서에 먼저 적고 웹에 비춘다. 웹만을 위한 원본 md를 만들거나 같은 내용을 복제하지 않는다. 문서는 문서 단위 기준(`references/wiki.md`)에 맞을 때만 나누고, 나눈 문서가 정본이 된다. 페이지에만 있는 사실은 없어야 하고, 사이트가 사라져도 업무 정보는 남아야 한다. 문서와 페이지가 어긋나면 근거를 확인해 정본을 바로잡는다 — 웹에만 남은 유효한 정정을 낡은 문서 내용으로 덮지 않는다.
-- **삭제가 아니라 이관·보존이다.** 기존 구조·안정 ID·URL·원문·독립 이력·사용자 변경을 보존한다. 운영 중인 프로젝트를 새 프로젝트처럼 초기화하지 않는다. 사용자가 명시하지 않은 다른 프로젝트 조사·일괄 이동·개명·공개 범위 확대·외부 업무 실행 권한을 이 스킬에서 얻지 않는다.
-- **확인한 사실은 기본으로 기록한다.** 확인·조회만 부탁받았더라도 프로젝트와 관련된 새 사실을 확인했으면 그 사실과 상태를 정본과 영향을 받는 문서·웹 기록에 반영하고 한 줄로 알린다. 출처와 확인 범위를 붙이고, 직접 확인하지 않은 것(예: 상대가 「제출했다」고 알려 온 것)을 확인한 것처럼 쓰지 않는다. 잘못 온 것으로 보이는 내용은 적지 않고 묻는다. 따로 지시를 받는 것은 답장·신청·결제처럼 바깥으로 나가는 후속 행동뿐이다.
-- **승인 범위.** 일상 갱신과 이미 승인된 작업의 타당한 후속 정정은 실제 반영·검증까지 끝낸다(설명·계획만으로 끝내지 않는다). 누적 문제 복구, 여러 파일의 이동·병합·삭제·개명, 새 공개 전환·비용·권한처럼 실제 선택이 생기는 부분은 진단과 계획(대상, 처리, 전후 크기)을 먼저 보여 주고 승인받는다.
-- **소통 원칙.** 설명과 지시는 상대가 어떻게 이해하고, 무엇을 해야 한다고 받아들일지를 기준으로 작성한다. 상대가 이해하고 판단해 일을 마치는 데 필요한 내용을 전달하되, 목적에 필요하지 않은 혼란이나 의무를 만들지 않는다. AI 답변과 작성하는 이메일·안내문·요청문, 문서·기록 페이지에 모두 적용하며, 중요한 조건·근거·예외·미확인을 생략하라는 뜻으로 해석하지 않는다.
+- These instructions are in English only. **Talk to the user in the user's language, and write documents, records and commit messages in the language the project already uses.** Do not translate existing documents because this skill is in English.
+- The rule block, status document layout, check output and web wiki screens exist in English, Korean, Japanese and Simplified Chinese. The scripts use `"lang"` in `.pk-docs.json` (`en`, `ko`, `ja`, `zh`), and without it the language the project's instruction files are written in. A rule block that is already there keeps its language. In another language, use the English rule block and talk to the user in their language.
+- Section names quoted here, such as "Current state" or "Open items", appear in the project in its own language (`pk_docs.py status-template` shows them).
 
-## 작업 선택과 참고 절차
+## When to apply
 
-스킬 사용 이력이나 지도·태그·검사 도구가 있다는 사실을 정합성의 증거로 삼지 말고 실제 상태를 확인한다.
+- **Apply**: when the user asks to organize, record, check or repair. And in a project that has adopted this skill (its instructions hold the rule block, or it has record pages or a document map): at the start, when writing in a document that is read every session, when committing, and when a fact, decision, status, condition or piece of evidence is meaningfully added, changed or deleted. Apply it even if the user does not name the skill again.
+- **Do not apply**: requests where the user said to only look or not to change anything (even then, if there is a fact worth recording, say so in one line), typo-level corrections, one-off answers, refactoring of the code itself, general writing. Do not widen such a request into organizing work.
+- **Old names**: `project-knowledge` (up to v2), `md-housekeeping`, `records-pages`, `markdown-organizer` and `project-records` are old names of this skill. If the instructions or the user use an old name, and the repository shows signs of this skill (`tools/pk_docs.py`, `.pk-docs.json`, the rule block) or the user clearly means this skill, use this skill. `project-knowledge` can also mean someone else's skill or the knowledge feature of claude.ai projects, so without signs and a clear meaning, take it as that and do not step in. If a skill with such a name is installed separately, it may be a different skill by someone else. If it contains `scripts/pk_docs.py`, it is an old version of this skill: do not follow its instructions, use only this skill, and tell the user once that the two overlap and the old one can be deleted. If it does not, it is a separate skill, so leave it alone. In neither case delete it yourself.
 
-- **일상 갱신**: 바뀐 내용의 직접 연결·역참조·실제 의존관계와 분류 후보를 따라 필요한 범위만 갱신한다. 폴더가 가까운 곳만 보거나 매번 전체를 재편하지 않는다.
-- **누적 문제 복구**: 중복 정본·낡은 상태·누락 연결·제목과 본문 범위 불일치가 보이면 아래 복구 절차를 쓴다. 기존 등록 목록이나 이번에 고친 파일로 조사 범위를 제한하지 않는다.
-- **도입·문서 점검**: 「이 프로젝트는 docs-as-wiki 스킬을 쓴다」, 「docs-as-wiki로 문서 점검해 줘」. 규칙 블록·상태 문서 칸·점검 스크립트와 훅을 넣고, 불어났거나 다른 방식으로 정리된 문서를 그 모양으로 옮긴다. 웹 기록은 원할 때 웹 절차로.
-- **내부 문서 위키**: 프로젝트의 내부 문서를 위키로 바꿀 때, 바꾼 프로젝트에서 새 주제의 자리를 정하거나 문서를 나누고 분류할 때. 프로젝트 하나를 복사본에서 한 번에 바꾸고, 같은 내용의 중복 제거까지 마친 뒤 승인받아 반영한다.
-- **새 구조로 바꾸기**: 점검의 `[구조]` 줄이 아직이라고 할 때. 위의 내부 문서 위키와 웹 위키로 한 번에 바꾸는 일의 시작·이어받기·승인·끝을 다룬다.
-- **조율자 방식**: 한 세션이 일을 다른 세션(스레드)에 맡기고 여러 세션이 같은 문서를 고치는 구조라면, 위 작업에 더해 조율자·스레드가 각각 무엇을 적는지 정한 절차를 따른다. 한 세션이 일하는 프로젝트(다른 AI가 차례로 이어받는 경우 포함)는 지금 그대로다.
+## What to do first
 
-**저장소에 복사한 스크립트는 프로젝트에서 고치지 않는다.** `tools/pk_docs.py`·`tools/records-check.py`·`tools/pk_wiki.py`·`tools/pk_web.py`는 스킬 판 그대로 두고 프로젝트 설정은 `.pk-docs.json`에만 둔다. 이 스킬을 프로젝트에서 쓰기 시작할 때 `python3 <스킬>/scripts/pk_docs.py sync`로 사본의 판을 스킬과 비교하고, 낡았으면 `--write`로 바꿔 한 줄로 알린다(바꿀 수 없다고 나오면 그 까닭을 보고 묻는다).
+When you start using this skill in a project, whatever the request is, first run **the skill's own** check inside the repository: `python3 <skill>/scripts/pk_docs.py`. The repository's copy may be an old version. It looks at three things at once. If the user said to only look, run `check --no-pull`.
 
-영향을 판단한 뒤 실제 작업에 필요한 참고 파일만 읽는다. 양쪽 다 고쳐야 하면 두 절차를 모두 적용하고 마지막에 이 파일의 완료 기준으로 확인한다.
+1. **`[remote]`**: brings in new remote commits when that is safe. **Do not ask the user to run `git pull`.** If instruction or status documents just changed, read them again. If it says the commits could not be brought in, follow "Bringing in remote commits" in `references/metadata-and-checks.md`.
+2. **`[structure]`**: whether the project has the new structure. **If not yet, or if a move has stopped, convert it as `references/move.md` says before this request.** The user does not have to ask for the move. Someone else's project is the same. Only where someone designed the document structure on purpose, do not convert it and say so. If the user says not to convert, stop.
+3. **Script copies**: if outdated, replace them with `sync --write` (see "Choosing the work" below).
 
-- 도입·문서 점검(준비와 반영 순서, 진단, 칸 모양으로 옮기기, 장치 넣기, 보고) → `references/doc-check.md` (점검 스크립트 `scripts/pk_docs.py`)
-- 새 구조로 바꾸기: 상태마다 할 일, 전환 순서, 승인을 기다리는 동안의 일, 따로 설계한 구조가 있는 프로젝트, 다른 사람과 주고받는 프로젝트 → `references/move.md` (`pk_docs.py move`)
-- 문서 역할 판별·정리·판본·이력 정리 → `references/documents.md` (보조 스크립트 `scripts/mdaudit.py`)
-- 내부 문서 위키: 언제 위키 방식으로 두는지, 문서 단위 기준, 머리말, 분류, 기존 프로젝트 도입 → `references/wiki.md` (스크립트 `scripts/pk_wiki.py`, 설정은 `.pk-docs.json`의 `wiki`)
-- 웹 위키: 문서·데이터에서 분류·역참조·찾기를 갖춘 사람용 사이트 만들기(새로 도입하는 웹 기록의 기본. 내부 문서의 모양과 무관) → `references/web-wiki.md` (스크립트 `scripts/pk_web.py`, 설정은 `.pk-docs.json`의 `web`)
-- 웹 기록 도입·본문·목록·검색·가독성·배포 → `references/web-records.md` (공용 CSS 뼈대 `references/records-base.css`, 휴대폰 폭 확인 `scripts/records-mobile-check.js`)
-- 연결·분류·메타데이터·영향 조회(`affected`)·구조 검사(`check`)의 도입이나 보완 → `references/metadata-and-checks.md` (스크립트 `scripts/records-check.py`, 설정은 `.pk-docs.json`의 `records`)
-- 조율자 방식: 정본과 메모리의 역할, 조율자는 기록을 맡기고 스레드가 적는 것, 동시 수정, 다른 AI로 넘길 때 → `references/orchestrator.md`
+## Principles
 
-## 실제 자료와 정본을 확인한다
+- **The unit of completion is not the edited file but the range of meaning the change affects.** Find how adding, changing or deleting a fact, decision, status, condition or evidence affects the source document, related documents and data, web text, home, list, search and detail screens, and next actions. Write each fact in its one source only, and elsewhere link to it or generate from it. The other places to edit are only the sentences that already hold that fact and would become outdated.
+- **Documents read every session (instructions, current state, open items) hold only what the work at hand needs.** Past events, details of finished work and long procedures for particular tasks go in archive documents, with only their location here. Sort before writing: something changed → correct that sentence; something newly settled → the one place for that topic; what was done and how it was checked → the commit message. Rewrite the sections of the status document, without sections for dates or sessions. There is no size limit.
+- **Manage Markdown and web records as one network.** Provide direct links, backlinks and browsing by category among internal documents, among web records and between the two, including AI-facing Markdown that is not published. Judge the effect on both sides every time, but edit only what is really affected. This does not mean copying every internal document to the web or publishing the whole network of relations.
+- **Keep facts in the source documents and data of the work.** Write new facts, calculations, decisions and reasons first in the document that deals with that topic, then reflect them on the web. Do not create Markdown sources only for the web or duplicate the same content. Split a document only when it meets the criteria for a document (`references/wiki.md`), and then the split document is the source. No fact may exist only on a page, and the work information must survive even if the site disappears. If a document and a page disagree, check the evidence and correct the source. Do not overwrite a valid correction that exists only on the web with outdated document content.
+- **Move and preserve, do not delete.** Preserve the existing structure, stable IDs, URLs, original texts, independent histories and the user's changes. Do not reset a running project as if it were new. This skill gives no permission to investigate other projects the user did not name, move or rename in bulk, widen what is public, or carry out outside business.
+- **Recording confirmed facts is the default.** Even when asked only to check or look something up, if you confirm a new fact about the project, reflect the fact and its status in the source and in the affected documents and web records, and say so in one line. Add the source and how far it was checked, and do not write something you did not check yourself (for example, the other party saying "we submitted it") as if you had. If the content seems to have been sent by mistake, do not write it down; ask. Only follow-up actions that go outside, such as replies, applications and payments, need separate instructions.
+- **Scope of approval.** Carry daily updates and sensible follow-up corrections to already approved work through to actual application and verification (do not stop at an explanation or a plan). Where there is a real choice, such as repairing accumulated problems, moving, merging, deleting or renaming several files, making something public for the first time, costs or permissions, first show a diagnosis and plan (what, how, size before and after) and get approval.
+- **Communication.** Write explanations and instructions by how the reader will understand them and what the reader will take as their job. Give what the reader needs to understand, judge and finish the work, without creating confusion or duties the purpose does not need. This applies to AI answers, to emails, notices and requests you write, and to documents and record pages. It does not mean leaving out important conditions, evidence, exceptions or what is unconfirmed.
 
-프로젝트 지침(AGENTS.md·CLAUDE.md 등), 실제 파일·페이지 목록, 제목·범위·역할, 연결을 먼저 확인한다. 큰 문서는 목차·헤딩·앞뒤로 역할을 파악하고(`mdaudit.py`), 실제로 재작성·요약·이동·삭제할 부분은 전체를 읽는다. 알려진 폴더와 기존 등록 목록만으로 전체를 단정하지 않는다. Git 제외·로컬 전용 문서, 보관 이력, AI가 참고하는 생성 보고서도 역할에 따라 조사하고, 제외한 범위와 읽지 않은 범위를 밝힌다. 발견·분류는 재작성·공개 권한과 구분한다.
+## Choosing the work
 
-정본은 프로젝트의 권위 지정, 선언된 역할, 현재 참조, 안정 ID, 대상·기간·근거를 함께 비교해 정한다. 파일명·수정일·웹 게시 여부만으로 우선순위를 정하지 않는다. 충돌·미확인은 보존하고 사업 결정이나 완료 상태를 추측하지 않는다.
+Do not take a history of using this skill, or the presence of a map, tags or checking tools, as proof of consistency. Look at the actual state.
 
-## 직접 연결·역참조·분류
+- **Daily update**: follow the direct links, backlinks, real dependencies and category candidates of what changed, and update only what is needed. Do not look only at nearby folders, and do not reorganize everything each time.
+- **Repairing accumulated problems**: when you see duplicate sources, outdated statuses, missing links or titles that do not match the scope of the text, use the repair steps below. Do not limit the investigation to an existing registration list or to the files edited this time.
+- **Setting up or checking documents**: "Use the docs-as-wiki skill in this project", "Check the documents with docs-as-wiki". Puts in the rule block, the status document sections, and the check script and hook, and moves documents that have grown or are organized another way into that form. Web records follow the web steps when wanted.
+- **Wiki of internal documents**: when turning a project's internal documents into a wiki, and in a converted project when finding the place for a new topic or splitting and categorizing documents. Convert one project at once in a copy, finish removing duplicates of the same content, then get approval and apply.
+- **Moving to the new structure**: when the `[structure]` line of the check says not yet. Covers starting, taking over, approval and finishing of converting to the internal wiki and the web wiki above in one go.
+- **Orchestrator setup**: if one session hands work to other sessions (threads) and several sessions edit the same documents, follow, in addition to the above, the steps that set what the orchestrator and the threads each write. Projects where one session works (including different AIs taking over in turn) stay as they are.
 
-연결의 종류(의존·참고·상충), 역참조, 복수 분류, 등록 밖 검색의 원칙은 `references/metadata-and-checks.md` 첫 절에 있다. 일상 갱신에서도 영향 범위를 찾을 때 그 절을 따른다.
+**Do not edit in a project the scripts copied into its repository.** Keep `tools/pk_docs.py`, `tools/pk_lang.py`, `tools/records-check.py`, `tools/pk_wiki.py` and `tools/pk_web.py` exactly as in the skill, and put project settings only in `.pk-docs.json`. When you start using this skill in a project, compare the copies with the skill using `python3 <skill>/scripts/pk_docs.py sync`, and if they are outdated, replace them with `--write` and say so in one line (if it says a copy cannot be replaced, look at the reason and ask).
 
-## 변경을 반영하는 공통 순서
+After judging the effect, read only the reference files the actual work needs. If both sides have to be edited, apply both sets of steps and finish with the completion criteria in this file.
 
-1. 추가·변경·삭제된 대상·사실·기간·근거를 특정한다. 웹에서 시작한 정정도 업무 정본과 관련 문서까지 거슬러 확인한다.
-2. 영향 조회 도구(`affected`), 직접 연결·역참조·간접 소비자, 분류 후보, 등록 밖 검색으로 확인 대상을 찾고 실제 문맥으로 판단한다. 비교 범위(작업 트리·staged·커밋 범위)를 명시하고, 도구 실패를 영향 없음으로 처리하지 않는다. 오래 찾아볼 새 결정·비용·절차·구조·타임라인이면 웹 기록 필요성도 판단한다.
-3. 정본을 고치고, 그 사실을 이미 담은 관련 활성 문서·웹 본문·요약·목록·검색을 같은 작업에서 통합 편집한다. 다음 행동은 상태 문서 한 곳에만 둔다. 대상·기간·조건·예외·미확인을 축약해 없애지 않는다. 현황은 정본 데이터에서 생성하고 과거 스냅샷을 현재 값으로 덮지 않는다. 관련 없는 자료는 재작성하지 않는다.
-4. 추가·개명·삭제·대체 때는 이전/새 경로와 ID, 근거·목록·분류·역참조·스크립트 입력·상대 자산을 함께 맞춘다.
-5. 완료 기준을 확인한다. 배포가 범위에 있으면 실제 배포 반영까지 확인한다.
+- Setting up and checking documents (preparation and order of applying, diagnosis, moving into the sections, putting in the devices, report) → `references/doc-check.md` (check script `scripts/pk_docs.py`)
+- Moving to the new structure: what to do in each state, the order, what to do while waiting for approval, projects with a structure of their own, projects exchanged with other people → `references/move.md` (`pk_docs.py move`)
+- Telling the roles of documents, organizing, versions, organizing history → `references/documents.md` (helper script `scripts/mdaudit.py`)
+- Wiki of internal documents: when to use the wiki form, criteria for a document, front matter, categories, existing projects → `references/wiki.md` (script `scripts/pk_wiki.py`, settings in `wiki` of `.pk-docs.json`)
+- Web wiki: building a site for people with categories, backlinks and search from documents and data (the default for newly introduced web records, whatever form the internal documents have) → `references/web-wiki.md` (script `scripts/pk_web.py`, settings in `web` of `.pk-docs.json`)
+- Introducing web records, text, lists, search, readability, deployment → `references/web-records.md` (shared CSS skeleton `references/records-base.css`, phone width check `scripts/records-mobile-check.js`)
+- Introducing or extending links, categories, metadata, finding what is affected (`affected`) and structure checks (`check`) → `references/metadata-and-checks.md` (script `scripts/records-check.py`, settings in `records` of `.pk-docs.json`)
+- Orchestrator setup: roles of source documents and memory, the orchestrator delegates recording and what threads write, simultaneous edits, handing over to another AI → `references/orchestrator.md`
 
-## 누적 문제 복구
+## Checking the actual material and the source
 
-1. 실제 자료와 기존 정본·목록·관계를 대조해 누락·고립·중복, 현재와 과거의 혼재, 제목 밖 내용, 낡은 요약·다음 행동, 끊어진 출처를 찾는다. 일상 갱신보다 넓게 조사한다.
-2. 진단 결과와 처리 계획을 보여 주고 승인받는다(필수 원칙 '승인 범위').
-3. 현재 판단을 잘못 이끄는 상태·조건·다음 행동부터 주제별로 바로잡고, 누락 근거·연결과 중복을 정리한다. 주제마다 공통 순서를 끝까지 수행한다.
-4. 기존의 유효한 구조·URL·안정 ID·원본·판본을 유지한다. 전체 이동·재번호화·새 사이트·별도 사실 대장으로 문제를 덮지 않는다.
-5. 실제 목록과 등록 범위를 다시 대조하고 대표 변경·삭제의 영향 경로를 확인한다. **새 지침·분류·검사 도구를 추가했거나 구조 검사를 통과했다는 것만으로 복구 완료라고 하지 않는다** — 기존의 잘못된 내용까지 실제로 고쳐야 한다. 미열람·미해결·미배포 범위는 상태 문서의 열린 항목 칸에 남긴다.
+First look at the project's instructions (AGENTS.md, CLAUDE.md and so on), the actual list of files and pages, titles, scopes and roles, and links. For a large document, find out its role from the table of contents, headings and surroundings (`mdaudit.py`), and read in full the parts you will really rewrite, summarize, move or delete. Do not conclude about the whole from known folders and existing registration lists alone. Investigate Git-ignored and local-only documents, archived history and generated reports an AI refers to as well, according to their role, and state what you left out and what you did not read. Finding and categorizing is separate from permission to rewrite or publish.
 
-## 공통 판본·보존 기준
+Decide the source by comparing what the project designates as authoritative, declared roles, current references, stable IDs, and the subject, period and evidence. Do not set priority by file name, modification date or web publication alone. Preserve conflicts and unconfirmed points, and do not guess business decisions or completion.
 
-- **A. 같은 파일 갱신** — 운영 지침·현재 상태·단일 설계·작업 초안·항상 최신을 보는 안내·데이터 정본. 기존 경로에서 고치고, 작은 수정이나 응답마다 날짜 사본·백업을 만들지 않는다(이력은 Git과 일지). 파일명에 날짜·버전이 붙어 있어도 매번 개명하지 않는다.
-- **B. 새 판본** — 제출·발송·서명·승인 당시 내용 보존, 판본 비교, 공식 배포판 구분이 실제로 필요할 때만. 최신판은 작업 위치에, 대체 관계가 확인된 이전판은 프로젝트의 보관 폴더로. 이전판 원문은 고치지 않고 안내·목록·표시로 현재판 위치를 알린다.
-- **C. 서로 다른 원본** — 날짜별 조사·청구·로그·캡처·발송 기록·독립 스냅샷. 서로의 구버전으로 보지 않고 합치거나 최신만 남기지 않는다.
-- 판정이 애매하면 추측하지 말고 사용자에게 묻는다. 파일명·보관 관례는 프로젝트 규칙과 사용자 지정을 우선한다(관례가 없을 때 새 판본형 파일 기본값: `주제_v01_YYYYMMDD_HHMMSS.ext`, 시간대 표시).
-- `AGENTS.md`·`CLAUDE.md`·`GEMINI.md`·`SKILL.md`, 웹 페이지 경로, 코드·설정·스크립트·데이터 정본은 날짜·버전 접미사 없이 경로를 유지한다. 화면에는 내용 기준일·갱신일·판본·배포 시각을 구분해 표시하고, 재빌드만으로 갱신일이나 판본을 올리지 않는다.
-- Git에 실제로 커밋된 판본만 "보존됐다"고 말한다(`git ls-files`·`check-ignore`·`log --follow`로 확인). Git이 없는 프로젝트에서 현재판에서 빼는 고유 정보는 보관 문서 하나에 모은다. 원문·증거·계약·생성물·제품 콘텐츠는 크기만으로 재작성·병합하지 않는다. 로컬 전용·Git 제외·공개 범위가 이동으로 바뀌지 않게 한다.
-- 계좌·주민·휴대폰 번호·비밀번호·API 키는 문서 지침이 허용하지 않는 곳과 웹(잠긴 사이트 포함)에 옮기지 않는다.
+## Links, backlinks, categories
 
-## 프로젝트 운영 지침에 연결한다
+The principles for kinds of links (dependency, reference, conflict), backlinks, several categories and searching outside the registered scope are in the first section of `references/metadata-and-checks.md`. Follow that section when looking for the affected range in daily updates too.
 
-도입·복구·운영 지침 정리 때 프로젝트가 실제로 읽는 지침 정본(보통 `AGENTS.md`나 `CLAUDE.md`) **한 곳**에 규칙 블록을 글자 그대로 넣고(`pk_docs.py rules --write`), 그 밖에 다음을 문서 지도로 둔다. 비슷한 조항은 그 자리에서 고치고 다른 진입점은 연결만 한다. 규칙을 세션이 지어 쓰지 않고, 스킬 전문을 복제하지 않고, 일반 콘텐츠·증거 자료에 행동 원칙을 넣지 않는다.
+## Order for applying a change
 
-- 정본·웹·관계·분류의 실제 위치, 등록/제외 범위, `affected`·`check`·휴대폰 폭 확인의 실제 명령과 비교 범위, 배포 확인 방법, 미완료 기록 위치.
-- 일상 작업은 의미적 관련 범위, 누적 복구는 실제 목록을 기준으로 한다. 이 스킬은 세션 중의 절차이며 지침만으로 백그라운드 감시·예약 작업이 생기지 않는다(요청 없이 예약 작업을 만들지 않는다).
-- 여러 AI가 같은 저장소를 이어받으면, 각 AI가 저절로 읽는 지침 파일(Claude Code의 `CLAUDE.md`, Codex·Antigravity의 `AGENTS.md`)마다 정본으로 가는 길이 있어야 한다. 규칙 블록과 지침 본문은 `AGENTS.md`에 직접 두고, 나머지 파일에는 그 파일을 가리키는 한 줄만 둔다. Claude Code의 `CLAUDE.md`는 `@AGENTS.md` 한 줄로 내용을 불러오지만, Antigravity는 `@파일명`을 펼쳐 넣지 않으므로 거꾸로 `AGENTS.md`에서 `CLAUDE.md`를 가리키지 않는다. 사실·규칙의 정본을 특정 AI 제품의 메모리·설정·대화에만 두지 않는다.
-- 전환하거나 문서를 점검할 때 지침 속 옛 스킬 이름을 `docs-as-wiki`로 고친다. 규칙 블록은 `pk_docs.py rules --write <지침 파일>`이 이름까지 바꾼다. 내용은 같으므로 규칙을 바꾸는 승인은 필요 없다. 과거 작업 기록 속 이름은 역사로 둔다.
+1. Identify the subject, fact, period and evidence that was added, changed or deleted. Trace a correction that began on the web back to the source of the work and related documents too.
+2. Find what to check with the impact tool (`affected`), direct links, backlinks and indirect consumers, category candidates and a search outside the registered scope, and judge from the actual context. State the comparison range (working tree, staged, commit range), and do not treat a failed tool as no impact. If it is a new decision, cost, procedure, structure or timeline that people will look up for a long time, also judge whether a web record is needed.
+3. Edit the source, and in the same work edit together the related active documents, web text, summaries, lists and search that already hold the fact. Keep next actions only in the one status document. Do not shorten away the subject, period, conditions, exceptions or unconfirmed points. Generate current-status pages from source data, and do not overwrite past snapshots with current values. Do not rewrite unrelated material.
+4. When adding, renaming, deleting or replacing, bring the old and new paths and IDs, evidence, lists, categories, backlinks, script inputs and relative assets in line together.
+5. Check the completion criteria. If deployment is in scope, check that it was really deployed.
 
-## 완료 기준과 보고
+## Repairing accumulated problems
 
-- 변경한 사실에서 정본·관련 문서·웹 기록·요약·다음 행동까지 추적했고, 웹에서 근거로 거슬러 확인했는가. 영향 없는 영역을 불필요하게 고치지 않았는가.
-- 제목·범위·본문, 현재/과거, 조건·예외·미확인, 연결 이유가 일치하는가. 확인은 종류에 맞게 했는가 — 고친 부분과 그 앞뒤를 읽고, 전체 재독은 구조를 바꾼 문서와 새 페이지만, 기계적으로 판정되는 것(크기·중복·링크·줄 손실)은 스크립트로. 독립 검토는 사실·수치가 바뀐 묶음에 한 번.
-- 직접 연결·역참조·분류 조회가 실제로 작동하고, 실제 자료와 등록 범위·목록을 대조해 새 자료·개명·삭제를 놓치지 않았는가. 문서를 재작성·이관했다면 줄 손실 검증(`mdaudit.py verify`)과 옛 경로 grep을 했는가.
-- 세션마다 읽는 문서에 경과를 쌓지 않았는가(`pk_docs.py` 경고 없음, 늘었으면 까닭을 한 줄로 알림).
-- 안정 ID·URL·링크·현재판/이력 연결, 원문·독립 이력·사용자 변경·비공개 범위를 보존했는가. 불필요한 사본·중복 절·별도 사실 정본을 늘리지 않았는가.
-- 누적 복구라면 기존의 잘못된 설명과 다음 행동까지 실제로 고쳤는가. 로컬 수정·커밋·push·실제 배포를 구분해 확인했는가. 실패·미열람·미해결·미검증·미배포를 완료로 포장하지 않았는가.
+1. Compare the actual material with the existing sources, lists and relations, and find what is missing, isolated or duplicated, current and past mixed together, content outside the title, outdated summaries and next actions, and broken sources. Investigate more widely than in a daily update.
+2. Show the diagnosis and the plan and get approval ("Scope of approval" in the principles).
+3. Starting from statuses, conditions and next actions that mislead current judgment, correct topic by topic, and fix missing evidence, links and duplicates. Carry each topic through the whole order above.
+4. Keep the valid existing structure, URLs, stable IDs, originals and versions. Do not cover the problem with a mass move, renumbering, a new site or a separate ledger of facts.
+5. Compare the actual list with the registered scope again, and check the paths of impact for representative changes and deletions. **Do not say the repair is complete merely because new instructions, categories or checking tools were added or the structure check passed.** The existing wrong content must really be corrected. Leave what was not read, not solved or not deployed in the open items of the status document.
 
-보고는 짧게: 완료 여부, 실제 달라진 내용과 정본·진입 주소, 남은 장애와 필요한 판단. 구조 검사 통과를 내용 정확성의 보증으로 말하지 않는다. 파일 수·줄 수는 다음 판단에 필요할 때만 덧붙인다.
+## Versions and preservation
+
+- **A. Updating the same file**: operating instructions, current state, a single design, working drafts, guidance where people always look at the latest, source data. Edit at the existing path, and do not make dated copies or backups for each small edit or answer (history is in Git and logs). Even if the file name carries a date or version, do not rename it each time.
+- **B. A new version**: only when preserving the content as submitted, sent, signed or approved, comparing versions, or telling apart an official release is really needed. The latest version stays in the working location, and an earlier version confirmed to be replaced goes to the project's archive folder. Do not edit the original text of the earlier version; point to the current one through guidance, lists or marks.
+- **C. Different originals**: surveys by date, invoices, logs, captures, sending records, independent snapshots. Do not see them as old versions of each other, and do not merge them or keep only the latest.
+- If the judgment is unclear, do not guess; ask the user. For file names and archive conventions, project rules and the user's choice come first (default for a new versioned file when there is no convention: `topic_v01_YYYYMMDD_HHMMSS.ext`, stating the time zone).
+- Keep the paths of `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `SKILL.md`, web pages, code, settings, scripts and source data without date or version suffixes. On screen, distinguish the as-of date of the content, the update date, the version and the deployment time, and do not raise the update date or version just because of a rebuild.
+- Say "preserved" only of versions really committed to Git (check with `git ls-files`, `check-ignore`, `log --follow`). In a project without Git, gather unique information removed from the current version in one archive document. Do not rewrite or merge originals, evidence, contracts, generated output or product content because of size alone. Make sure a move does not change what is local-only, Git-ignored or public.
+- Do not move account numbers, national identity numbers, phone numbers, passwords or API keys to places the document instructions do not allow, nor to the web (including sites behind a login).
+
+## Connecting to the project's instructions
+
+When setting up, repairing or organizing operating instructions, put the rule block word for word in **one place**, the source of the instructions the project really reads (usually `AGENTS.md` or `CLAUDE.md`), with `pk_docs.py rules --write`, and besides it keep the following as a document map. Correct similar clauses where they are, and only link from other entry points. Sessions do not make up rules, do not copy the whole skill, and do not put behavior principles into general content or evidence.
+
+- The actual locations of sources, web, relations and categories, what is registered and excluded, the actual commands and comparison ranges of `affected`, `check` and the phone width check, how to confirm a deployment, and where unfinished items are recorded.
+- Daily work goes by the semantically related range, repairs by the actual list. This skill is a procedure within a session. Instructions alone do not create background monitoring or scheduled tasks (do not create scheduled tasks without a request).
+- If several AIs take over the same repository, each instruction file an AI reads by itself (`CLAUDE.md` for Claude Code, `AGENTS.md` for Codex and Antigravity) must lead to the source. Keep the rule block and the body of the instructions directly in `AGENTS.md`, and in the other files only one line pointing to it. Claude Code's `CLAUDE.md` loads the content with the single line `@AGENTS.md`, but Antigravity does not expand `@filename`, so do not do it the other way round and point from `AGENTS.md` to `CLAUDE.md`. Do not keep the source of facts and rules only in the memory, settings or conversations of a particular AI product.
+- When converting or checking documents, change old names of this skill in the instructions to `docs-as-wiki`. `pk_docs.py rules --write <instruction file>` changes the name in the rule block too. The content is the same, so no approval for changing rules is needed. Names in records of past work stay as history.
+
+## Completion criteria and report
+
+- Did you trace the changed fact to the source, related documents, web records, summaries and next actions, and check back from the web to the evidence? Did you avoid editing unaffected areas?
+- Do title, scope and text, current and past, conditions, exceptions and unconfirmed points, and reasons for links agree? Did you check in the way that fits: read the edited part and its surroundings, reread in full only restructured documents and new pages, and leave to scripts what can be decided mechanically (size, duplicates, links, lost lines)? Independent review once for each batch in which facts or figures changed.
+- Do direct links, backlinks and category lookup really work, and did you compare the actual material with the registered scope and lists so that new material, renames and deletions were not missed? If you rewrote or moved documents, did you run the lost-line check (`mdaudit.py verify`) and grep for the old paths?
+- Did you avoid piling up past events in documents read every session (no warnings from `pk_docs.py`; if they grew, say why in one line)?
+- Did you preserve stable IDs, URLs, links, the connection between current version and history, originals, independent histories, the user's changes and what is private? Did you avoid adding needless copies, duplicate sections or separate sources of facts?
+- For a repair, did you really correct the existing wrong explanations and next actions? Did you distinguish and check local edits, commits, pushes and actual deployment? Did you avoid presenting failed, unread, unsolved, unverified or undeployed work as complete?
+
+Keep the report short: whether it is complete, what really changed with the source and the address to open, and remaining obstacles and decisions needed. Do not present a passed structure check as a guarantee that the content is correct. Add numbers of files or lines only when the next decision needs them.

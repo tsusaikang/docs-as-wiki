@@ -1,100 +1,103 @@
-# 웹 위키 세부 절차
+# Web wiki
 
-사람이 보는 웹 기록을 위키로 만들 때 읽는다. 게시 위치·로그인 보호·본문 쓰기·배포는 [웹 기록](web-records.md)을 따르고, 여기서는 위키로 만드는 방법만 다룬다.
+Read this when making the web records people read, the records of how the project is going, into a wiki. A site that is itself what the project produces for its readers is not a target, even if it looks like one ("What it covers" in the [main instructions](../SKILL.md)). For where to publish, login protection, writing the text and deployment follow [web records](web-records.md). This file covers only how to make the wiki.
 
-웹 위키는 문서 하나에 페이지 하나, 분류, 서로 가리키는 문서, 파일을 쓰는 곳, 찾기를 갖춘 정적 사이트다. `scripts/pk_web.py`가 정본에서 만든다. 손으로 고치는 HTML이 없어서, 새 내용은 정본 한 곳에 적고 다시 만들면 목록·분류·역참조·찾기까지 함께 바뀐다.
+The web wiki is a static site with one page per document, categories, documents that point to each other, where each file is used, and search. `scripts/pk_web.py` builds it from the sources. No HTML is edited by hand, so when new content is written in its one source and the site is built again, lists, categories, backlinks and search change with it.
 
-**내부 문서의 모양은 바꾸지 않아도 된다.** 내부 문서를 위키로 정리하는 일([위키](wiki.md))과는 따로 정한다. 이 기능만 써도 된다.
+**The internal documents can keep their shape.** This is decided separately from organizing internal documents into a wiki ([wiki](wiki.md)). This feature can be used alone.
 
-## 웹 문서 하나의 정본
+**Contents**: The source of one web document · What goes out and what does not · Summaries for readers · Categories · Setting up · When a hand-made list already exists · When editing
 
-| 정본 | 언제 | 적는 곳 |
+## The source of one web document
+
+| Source | When | Where to write it |
 |---|---|---|
-| 데이터의 한 행(JSON·CSV) | 같은 모양의 기록이 거듭 쌓일 때(진료, 정비, 계약, 사건) | 설정 `data` |
-| 문서의 한 절 | 여러 주제가 든 내부 문서에서 그 절만 웹에 낼 때 | 설정 `pages`의 `"from": "docs/manual.md#절 제목"` |
-| 문서의 이어지는 절들 | 결정 대장·요구 대장처럼 같은 모양의 절이 한 파일에 쌓일 때 | 설정 `sections`. 제목이 규칙에 맞는 절마다 문서 하나 |
-| 문서 전체 | 그 문서가 통째로 한 주제일 때 | 설정 `pages`, 또는 그 문서 머리말에 `publish: true` |
-| 이미 있는 기록 페이지 | 손으로 만든 `/records/` 페이지. 옮기지 않아도 목록·분류·찾기에 함께 나온다 | 설정 `records` |
+| One row of data (JSON, CSV) | Records of the same shape keep piling up (issues, releases, contracts, client requests) | `data` in the settings |
+| One section of a document | Only that section of an internal document with several topics goes on the web | `"from": "docs/manual.md#section title"` of `pages` in the settings |
+| Consecutive sections of a document | Sections of the same shape pile up in one file, like a decision log or a requirements log | `sections` in the settings. One document per section whose heading matches the rule |
+| A whole document | The document is one topic as a whole | `pages` in the settings, or `publish: true` in its front matter |
+| An existing record page | Hand-made `/records/` pages. They appear in lists, categories and search without being moved | `records` in the settings |
 
-웹만을 위한 .md를 따로 만들지 않는다. 문서 단위는 사람이 한 번에 찾아 읽을 대상 하나(사건 하나, 결정 하나, 물건 하나)다.
+Do not create .md files only for the web. The unit of a document is one thing a person would look up and read at once (one event, one decision, one object).
 
-## 나가는 것과 나가지 않는 것
+## What goes out and what does not
 
-- 적지 않은 것은 나가지 않는다. `data`는 설정에 적은 칸만 나가고, `"publish": "칸 이름"`을 적으면 그 칸이 참인 행만 나간다.
-- 나가지 않는 문서로 가는 링크는 글자만 남는다. 글자가 그 문서의 제목이나 경로면 「내부 문서」로 바뀌고, 문장이나 명령에 적힌 경로도 그렇게 바뀐다(코드 블록 안의 경로는 바꾸지 않고 멈춘다). HTML 주석은 빠진다.
-- 비공개 문서와 데이터 파일의 경로, 주민등록번호·휴대폰·카드 번호, API 키 모양이 결과물에 있으면 만들지 않고 멈춘다. 내보내도 되는 값이면 사용자에게 확인하고 `allow`에 적는다. 비공개 문서의 제목과 같은 글은 알려 주기만 하니 직접 본다.
-- 이 검사는 모양이 정해진 것만 찾는다. 이름·계좌번호·비밀번호처럼 글에 섞인 것은 게시 전에 직접 읽어 확인한다.
-- 파일은 `files.dir`(이미 공개하는 폴더) 안의 것만 연결한다. 내부 폴더의 증빙을 저절로 복사하지 않는다.
-- 로그인 보호가 기본이다. 검색 차단 표시는 기본으로 들어가고, 누구나 보는 사이트로 정했을 때만 `"public": true`로 뺀다.
+- What is not written down does not go out. For `data` only the fields in the settings go out, and with `"publish": "field name"` only rows where that field is true.
+- Of a link to a document that does not go out, only the text stays. If the text is that document's title or path, it becomes "internal document", and so do paths written in sentences or commands (a path inside a code block is not changed; the build stops). HTML comments are left out.
+- If the result holds paths of private documents or data files, or something shaped like a national identity number, mobile phone number, card number or API key, nothing is built. If the value may be published, confirm with the user and write it in `allow`. Text identical to the title of a private document is only pointed out, so look at it yourself.
+- This check finds only things with a fixed shape. Before publishing, read and check yourself for things mixed into text, such as names, account numbers and passwords.
+- Only files inside `files.dir` (a folder that is already published) are linked. Evidence in internal folders is not copied by itself.
+- Login protection is the default. The mark that blocks search engines is included by default, and is removed with `"public": true` only when it was decided that anyone may see the site.
 
-## 사람이 읽을 요약
+## Summaries for readers
 
-AI가 쓴 작업 기록이나 결정 대장을 그대로 내면 사람이 읽기 어렵다. 이런 문서는 맨 위에 요약을 두고 원문은 접어 둔다.
+Working notes or decision logs an AI wrote are hard for people to read as they are. For such documents put a summary at the top and fold the original.
 
-- 설정 `"summaries": "docs/web-summaries.json"`에 `{"문서 ID": {"text": "요약"}}`으로 적는다. 원문을 접을 `sections`·`pages` 항목에는 `"fold": true`를 적는다. 표나 안내처럼 원문이 바로 읽히는 문서는 접지 않는다.
-- 요약은 두세 문장이다. **무엇을 정했거나 바꿨는지**를 첫 문장에 쓰고(목록에는 이 문장만 나온다), 이어서 **왜 그랬는지**를 쓴다. 아직 정하지 않은 일이면 무엇을 기다리는지 쓴다. 함수·파일 이름, 검사 경과, 커밋은 적지 않는다.
-- 요약에는 원문에 있는 사실만 쓴다. 정본은 원문이다. 원문에 까닭이 없으면 지어내지 않고 뺀다.
-- 쓰고 나면 `pk_web.py summaries --ok <ID…>`로 지금 원문과 맞췄다고 적는다. 그 뒤 원문이 바뀌면 `build`와 `summaries`가 알려 준다. 요약을 다시 보고 필요하면 고친 뒤에만 `--ok`를 쓴다. 문서 ID로 묶여 있어 원문의 파일이나 절 자리가 바뀌어도 요약은 그대로 쓴다.
+- With the setting `"summaries": "docs/web-summaries.json"`, write `{"document ID": {"text": "summary"}}`. Write `"fold": true` in the `sections` or `pages` entry whose original is to be folded. Do not fold documents whose original reads well at once, such as tables or guides.
+- A summary is two or three sentences. Write **what was decided or changed** in the first sentence (lists show only this one), then **why**. If it is not decided yet, write what it is waiting for. Do not write function or file names, the course of checks, or commits.
+- Write only facts that are in the original. The original is the source. If the original gives no reason, leave it out instead of inventing one.
+- After writing, record with `pk_web.py summaries --ok <ID...>` that it matches the current original. If the original changes later, `build` and `summaries` say so. Use `--ok` only after looking at the summary again and correcting it if needed. Summaries are tied to document IDs, so they stay valid when the original's file or section moves.
 
-## 분류
+## Categories
 
-분류표는 열 이름이 `분류 | 상위 | 범위 | 대표 문서`인 마크다운 표 하나다. 층위를 정하는 기준은 [위키](wiki.md)의 '분류'와 같다. **지금 문서 수가 아니라 그 자리에 서로 다른 대상이 여럿 올 수 있는 구조인지로 정한다.** 여러 사람이 병원에 가는 집이면 진료가 한 건뿐이어도 「병원 진료 › 하늘 진료」를 둔다. 한 사람의 진료가 200건이어도 그 까닭만으로 나누지 않는다. 대상이 여럿이어도 기록이 대개 여러 대상에 함께 걸리면 나누지 않는다.
+The category table is one Markdown table with the columns `Category | Parent | Scope | Lead document` (column names in Korean, Japanese and Chinese work too, see "Categories" in [wiki](wiki.md)). The criteria for levels are the same as there. **Decide not by the number of documents now but by whether several different subjects can appear in that place.** If issues arise separately in several areas of the product, keep "Issues › Payment issues" even if there is only one issue. Even if one area has 200 issues, do not divide for that reason alone. Even with several subjects, do not divide if records usually concern several subjects together.
 
-- 데이터의 분류는 `"categories": ["{person} 진료"]`처럼 칸으로 만든다. 새 사람이 생기면 분류표에 행이 없다고 알려 주므로, 범위를 적어 한 행을 더한다.
-- 여러 분류에 넣을 수 있다. 하위 분류에 넣었으면 그 상위는 적지 않는다.
-- 내부 문서의 분류표가 이미 있어도 보는 사람이 다르면 `web.categories`에 따로 둔다.
-- 분류 이름이 곧 주소다. 이름을 바꾸면 주소도 바뀌니 처음에 사용자와 정한다.
+- Make the categories of data from fields, like `"categories": ["{area} issues"]`. When a new area appears, the build says the category table has no such row, so add one row with its scope.
+- A document can be in several categories. If it is in a subcategory, do not write its parent.
+- Even if there is already a category table for internal documents, keep a separate one in `web.categories` if the readers are different.
+- The category name is the address. Renaming it changes the address, so settle it with the user at the start.
 
-## 도입
+## Setting up
 
-1. 지금 자료에서 웹에 낼 것과 그 정본을 찾는다. 이미 웹 위키나 자체 생성기가 있는 프로젝트는 바꾸지 않는다. 바꾸는 것이 나으면 까닭과 주소가 그대로인지를 먼저 보여 준다.
-2. 분류 초안과 첫 문서 몇 개로 미리보기를 만들어 사용자에게 보여 준다. 운영 사이트에는 아직 올리지 않는다.
-   `python3 tools/pk_web.py build --preview <새 폴더>` → 그 폴더의 `index.html`을 연다. 서버가 필요 없다. 휴대폰으로 보내 볼 때는 `build --single <파일.html>`로 전체를 파일 하나로 만든다(기존 기록 페이지와 그림이 아닌 파일은 빠진다).
-3. 분류·게시 범위·주소를 사용자가 정하면 `build`로 만들고, 휴대폰 폭 확인(`records-mobile-check.js`)과 링크를 본 뒤 배포한다.
-4. 지침의 문서 지도에는 웹 위키 위치와 `python3 tools/pk_web.py list` 한 줄만 적는다. 문서를 하나하나 적지 않는다.
+1. Find in the current material what should go on the web and its source. Do not replace an existing web wiki or the project's own generator. If replacing it is better, first show the reason and whether addresses stay the same.
+2. Build a preview with a draft of the categories and the first few documents and show it to the user. Do not put it on the live site yet.
+   `python3 tools/pk_web.py build --preview <new folder>` → open `index.html` in that folder. No server is needed. To send it to a phone, build everything as one file with `build --single <file.html>` (existing record pages and files that are not images are left out).
+3. Once the user has settled the categories, what is published and the address, build with `build`, check the phone width (`records-mobile-check.js`) and links, and deploy.
+4. In the document map of the instructions write only one line with the location of the web wiki and `python3 tools/pk_web.py list`. Do not list the documents one by one.
 
-스크립트는 `pk_docs.py`·`records-check.py`·`pk_wiki.py`와 함께 저장소 `tools/`에 복사한다. 설정에 `web` 칸을 적은 뒤 `pk_docs.py sync --write`를 돌리면 모자란 것이 들어간다.
+Copy the script to the repository's `tools/` together with `pk_docs.py`, `pk_lang.py`, `records-check.py` and `pk_wiki.py`. Write the `web` section in the settings and run `pk_docs.py sync --write`, and what is missing is added.
 
 ```json
 "web": {
-  "title": "우리 집 기록", "intro": "대문에 보일 한두 문장",
+  "title": "Booking site: project records", "intro": "One or two sentences for the home page",
   "categories": "docs/web-categories.md",
   "docs": ["docs/"],
-  "pages": [{"from": "docs/manual.md#보일러 관리", "id": "boiler", "categories": ["설비 관리"], "summary": "한 줄 요약", "date": "2026-11-15"}],
-  "data": [{"file": "data/visits.json", "list": "visits", "id": "id", "title": "{person} {why}", "date": "date", "date_label": "진료일",
-            "categories": ["{person} 진료"], "facts": {"병원": "place", "낸 돈": "{cost:,}원"}, "body": "note",
+  "pages": [{"from": "docs/operations.md#checking-the-daily-backup", "id": "backup", "categories": ["Procedures"], "summary": "One-line summary", "date": "2026-11-15"}],
+  "data": [{"file": "data/issues.json", "list": "issues", "id": "id", "title": "{area}: {title}", "date": "date", "date_label": "Found",
+            "categories": ["{area} issues"], "facts": {"Where": "where", "Bookings affected": "{count:,}"}, "body": "note",
             "files": "files", "related": "related", "status": "status", "milestone": "next", "publish": "web"}],
-  "files": {"dir": "site/files", "url_prefix": "/files/", "titles": {"bp.svg": "혈압 변화"}},
-  "records": {"categories": {"boiler-choice": ["설비 관리"]}},
+  "files": {"dir": "site/files", "url_prefix": "/files/", "titles": {"load.svg": "Load time of the booking page"}},
+  "records": {"categories": {"hosting-choice": ["Contracts and costs"]}},
   "redirects": "site/_redirects"
 }
 ```
 
-- **위키의 첫 화면은 기록 목록 자리다.** `out`과 `url_prefix`를 적지 않으면 `records` 칸의 자리에 만든다. `/records/`로 들어가면 바로 위키가 보이고, 전용 사이트면 `/`가 그 자리다. `/wiki/`나 `/records/wiki/`처럼 주소를 따로 두지 않는다. 기록 자리가 아닌 곳에 만들어야 할 때만 둘을 짝으로 적는다. 이 도구가 만들지 않은 파일은 덮어쓰거나 지우지 않는다.
-- `data`의 값: `title`·`summary`·`categories`는 `"{칸} 글"`로 섞어 쓴다. 중괄호가 없으면 칸 이름이다(`categories` 목록 안에서는 분류 이름). `body`는 마크다운이다.
-- `docs`는 머리말 `publish: true`를 찾을 폴더, `pages`에는 `title`·`status`·`milestone`·`related`·`files`·`keywords`·`aliases`도 적을 수 있다.
-- `sections`: `{"from": "docs/decisions.md", "level": 2, "match": "^D-(?P<n>\\d+) (?P<title>.+) — (?P<s>완료)", "id": "d-{n}", "title": "{title}", "status": "{s}", "mention": "D-{n}", "categories": {"d-1": ["결제"], "*": ["기타"]}}`. `match`의 이름 붙은 묶음을 `{이름}`으로 쓴다. `categories`는 ID별 묶음이나 목록으로 적는다.
-- `"skip": ["언제 읽나"]`처럼 적으면 그 말로 시작하는 문단이나 인용문을 빈 줄까지 웹에서 뺀다. 내부 문서 첫머리의 AI용 안내처럼 사람에게 필요 없는 글에 쓴다. 제목 줄은 빼지 않는다.
-- `mention`은 본문에서 그 문서를 부르는 말이다. 다른 문서에 글자로 적힌 것도 문서마다 처음 한 곳을 연결한다(`sections`·`data`).
-- `facts`의 값이 목록이면 `{"of": "parts", "each": "{name}({role})"}`로 이어 붙인다.
-- 본문에서 다른 웹 문서를 가리킬 때는 평소처럼 파일로 링크한다. 데이터의 행은 `[글](wiki:ID)`.
-- ID가 주소다. 한 번 정하면 바꾸지 않는다. 꼭 바꾸면 옛 ID를 `aliases`에 적는다. 안내 페이지가 생기고, `redirects`를 적었으면 Cloudflare `_redirects`의 표시된 구간에도 들어간다. `/records/옛-주소/`처럼 사이트의 다른 주소도 적을 수 있다.
-- 모양을 바꾸려면 `"css": ["/my.css"]`로 덧붙인다. 만들어진 파일은 고치지 않는다.
+- **The home page of the wiki is the place of the record list.** Without `out` and `url_prefix` it is built in the place given in the `records` section. Opening `/records/` shows the wiki at once, and on a dedicated site that place is `/`. Do not set up a separate address such as `/wiki/` or `/records/wiki/`. Write the two, always together, only when it has to be built somewhere other than the place of the records. Files this tool did not make are never overwritten or deleted.
+- Menus and buttons appear in the language of the project. To give only the web wiki another language, write `"lang": "en"` (`ko`, `ja`, `zh`) in `web`. Titles, text and category names appear as written in the sources.
+- Values in `data`: `title`, `summary` and `categories` mix fields and text as `"{field} text"`. Without braces it is a field name (inside the `categories` list, a category name). `body` is Markdown.
+- `docs` are the folders searched for `publish: true` in front matter. `pages` can also have `title`, `status`, `milestone`, `related`, `files`, `keywords` and `aliases`.
+- `sections`: `{"from": "docs/decisions.md", "level": 2, "match": "^D-(?P<n>\\d+) (?P<title>.+) — (?P<s>done)", "id": "d-{n}", "title": "{title}", "status": "{s}", "mention": "D-{n}", "categories": {"d-1": ["Payments"], "*": ["Other"]}}`. Named groups of `match` are used as `{name}`. Write `categories` as a group by ID or as a list.
+- With `"skip": ["When to read"]`, paragraphs and quotes that start with those words are left off the web up to the blank line. Use it for text people do not need, such as guidance for AIs at the top of an internal document. Heading lines are not left out.
+- `mention` is the word by which texts refer to the document. Where it is written as plain text in other documents, the first occurrence in each document is linked (`sections`, `data`).
+- If a value in `facts` is a list, join it with `{"of": "parts", "each": "{name}({role})"}`.
+- To point to another web document in the text, link to the file as usual. For a data row, `[text](wiki:ID)`.
+- The ID is the address. Once set, do not change it. If it must change, write the old ID in `aliases`. A page pointing to the new address is made, and with `redirects` it also goes in the marked part of Cloudflare's `_redirects`. Other addresses of the site, such as `/records/old-address/`, can be written too.
+- To change the look, add `"css": ["/my.css"]`. Do not edit the files that were built.
 
-### 손으로 만든 목록이 이미 있을 때
+### When a hand-made list already exists
 
-`/records/`에 기록 목록과 페이지가 있는 사이트는 목록만 위키 첫 화면으로 바뀐다. 기록 페이지의 파일과 주소는 그대로이고, 위키의 목록·분류·찾기에 함께 나온다.
+On a site with a record list and pages at `/records/`, only the list is replaced with the home page of the wiki. Files and addresses of the record pages stay as they are and appear in the wiki's lists, categories and search.
 
-1. `web`에 `"records": {"categories": {…}}`(분류를 안 정하면 `true`)를 적고 미리보기로 확인한다.
-2. 옛 목록을 커밋한 뒤 처음 한 번만 `build --take-index`를 돌린다. 옛 목록에 있던 기록이 위키에 빠졌으면 바꾸지 않고 멈춘다. 그다음부터는 `build`만 쓴다.
-3. 위키를 다른 주소에 올린 적이 있으면 그 주소를 잇는다. Cloudflare면 `_redirects`에 `/records/wiki /records/ 301`과 `/records/wiki/* /records/:splat 301`을 적는다.
+1. Write `"records": {"categories": {…}}` in `web` (`true` if categories are not decided) and check with a preview.
+2. Commit the old list, then run `build --take-index` once, the first time only. If a record in the old list is missing from the wiki, it stops without replacing it. From then on use only `build`.
+3. If the wiki was once at another address, connect that address. On Cloudflare, write `/records/wiki /records/ 301` and `/records/wiki/* /records/:splat 301` in `_redirects`.
 
-`records-check.py`는 위키가 만든 페이지를 기록 페이지로 세지 않고, 위키 목록을 기록 목록으로 본다(`manifest.json`의 `files`로 가른다). 기록 페이지의 슬러그와 같은 문서 ID는 쓸 수 없다.
+`records-check.py` does not count pages the wiki made as record pages, and takes the wiki's list as the record list (it tells by `files` in `manifest.json`). A document ID that is the same as the slug of a record page cannot be used.
 
-## 고칠 때
+## When editing
 
-1. `pk_web.py list`로 그 페이지의 정본을 찾아 정본을 고친다.
-2. 요약이 있는 문서면 요약도 아직 맞는지 본다(`pk_web.py summaries`). `pk_web.py build` → 바뀐 페이지를 본다 → 정본과 결과물을 함께 커밋한다.
-3. `pk_docs.py` 점검과 `pk_web.py build --check`가 다시 만들지 않은 결과물을 알려 준다. 배포할 때 만드는 프로젝트는 배포 명령에 `build`를 넣고 `out`을 Git에서 뺀다. 이때는 점검이 낡았다고 알려도 된다.
+1. Find the source of the page with `pk_web.py list` and edit the source.
+2. If the document has a summary, see whether the summary still fits (`pk_web.py summaries`). `pk_web.py build` → look at the changed pages → commit the source and the result together.
+3. The `pk_docs.py` check and `pk_web.py build --check` tell you about results that were not built again. In a project that builds on deployment, put `build` in the deployment command and leave `out` out of Git. The check may then say it is out of date, which is fine.
 
-옛 `/records/` 페이지를 옮기고 싶으면 한 장씩 한다. 내용이 정본에 모두 있는지 확인하고, 웹 문서로 만든 뒤 옛 주소를 `aliases`에 적고 옛 페이지를 지운다.
+To move old `/records/` pages, do it one at a time. Confirm that all content is in a source, make it a web document, write the old address in `aliases`, and delete the old page.

@@ -1,136 +1,139 @@
-# 연결·메타데이터·점검 구현 규약
+# Links, metadata and checks
 
-영향 범위를 찾을 때(첫 절), 첫 도입, 누적 문제 복구, 또는 연결·점검 기능을 고칠 때 읽는다. 완료 기준은 [통합 지침](../SKILL.md)을 따른다. 아래는 재사용 계약과 기본 템플릿이다. 기존 위키·색인·메타데이터·언어·빌드 방식을 우선 쓰고 부족한 기능만 작은 도구로 보완한다. 특정 JSON 구조·새 프레임워크·데이터베이스를 강제하지 않는다.
+Read this when finding the affected range (first section), when setting up for the first time, when repairing accumulated problems, or when changing the link and check features. For completion criteria follow the [main instructions](../SKILL.md). Below are a reusable contract and the default template. Use the wiki, index, metadata, language and build method that already exist first, and fill in only what is missing with small tools. No particular JSON structure, new framework or database is forced.
 
-## 직접 연결·역참조·분류의 원칙
+**Contents**: Principles for links, backlinks and categories · Implementing shared links · Page metadata (`record-meta`) · `affected` · `check` · Using the scripts · Tests needed when building or repairing · Connecting to the project · Bringing in remote commits
 
-- 직접 연결에는 왜 연결되는지, 언제 함께 확인할지, 어디를 읽을지 드러낸다. 실제 표시·계산·판단의 **의존**, 단순 **참고**, 미해결 **상충**을 구분한다. 코드 표기 경로·안정 ID도 연결 단서로 보되 문자열 일치만으로 관계를 확정하지 않는다.
-- 역참조는 가능한 한 정방향 연결에서 계산한다(별도 수기 목록을 양쪽에 복제하지 않는다). 의존관계는 간접 소비자(홈 요약·목록·다른 페이지)까지 따라가며 순환·중복을 처리한다.
-- 분류의 뜻과 범위를 정하고 복수 분류를 허용한다. 같은 분류의 자료를 제목·역할·범위부터 조회하고 본문으로 이동할 수 있게 한다. 같은 분류라는 이유만으로 의존관계나 동일 사건을 확정하지 않는다.
-- 기존 연결망만 믿지 않는다. 실제 자료 목록과 등록 범위를 대조하고, 대상명·기존 값·조건(금액, 번호, 고유 명칭 등)으로 등록 밖의 영향도 검색한다. 후보가 0이라는 이유로 점검을 끝내지 않는다.
-- 관계를 발견했다고 새 의무·즉시 할 일·사용자의 확정 계획으로 승격하지 않는다. 기존 지도·분류·검색·메타데이터를 활용하고 부족한 조회 기능만 규모에 맞게 보완한다.
+## Principles for links, backlinks and categories
 
-## 공통 연결의 구현
+- A direct link shows why it is linked, when to look at it together and where to read. Tell apart a real **dependency** of display, calculation or judgment, a simple **reference**, and an unsolved **conflict**. Paths in code notation and stable IDs are clues to links too, but do not settle a relation by matching text alone.
+- Compute backlinks from forward links where possible (do not copy a hand-written list on both sides). Follow dependencies to indirect consumers (home summaries, lists, other pages) and handle cycles and duplicates.
+- Define the meaning and scope of categories and allow several per item. Let people look at material of the same category by title, role and scope first and then move to the text. Do not settle a dependency or the same event just because the category is the same.
+- Do not trust only the existing network. Compare the actual list of material with the registered scope, and also search for effects outside it by subject names, existing values and conditions (amounts, numbers, proper names and so on). Do not end the check because there are 0 candidates.
+- Finding a relation does not turn it into a new duty, something to do at once or a settled plan of the user. Use the existing map, categories, search and metadata, and fill in only missing lookup features to fit the size.
 
-- 웹 메타데이터만 수집해 내부 문서가 빠지게 하지 않는다. 내부 대상은 경로/안정 ID·제목·범위·역할·분류·근거 위치를 조회할 수 있게 하고, 관계는 출발/대상·종류·이유를 갖게 한다. 기존 본문 링크와 문서 지도를 우선 활용한다.
-- 정방향 관계에서 역참조를 계산하고 의존 탐색의 순환·중복을 처리한다. 웹에는 허용된 필드만 전달한다.
-- 생성 지도·분류 목록·연결 블록은 지정 구간만 갱신하고, 생성된 링크를 다시 읽어 관계를 증식시키지 않는다. 보호할 원문은 외부 메타데이터로 연결한다.
+## Implementing shared links
 
-## 페이지 메타데이터 (`record-meta`)
+- Do not collect only web metadata and leave internal documents out. Make the path or stable ID, title, scope, role, categories and evidence location of internal items available for lookup, and give relations a from, to, kind and reason. Use existing links in the text and the document map first.
+- Compute backlinks from forward relations and handle cycles and duplicates in following dependencies. Pass only permitted fields to the web.
+- Update only the marked part of generated maps, category lists and link blocks, and do not multiply relations by reading generated links again. Link originals that must be protected through outside metadata.
 
-페이지 `<head>`에 기계가 읽는 표시를 둔다. **이미 운영 중인 프로젝트는 그 프로젝트의 키 이름을 유지한다** — 스키마를 바꾸려고 기존 페이지를 일괄 재작성하지 않는다. 새 도입의 기본값(템플릿 `scripts/records-check.py`가 읽는 형식):
+## Page metadata (`record-meta`)
+
+Put a machine-readable mark in the page's `<head>`. **A project that is already running keeps its own key names.** Do not rewrite existing pages in bulk to change the schema. Default for a new setup (the format the template `scripts/records-check.py` reads):
 
 ```html
 <script type="application/json" id="record-meta">
-{"title": "설립 비용 정리", "kind": "snapshot", "asof": "2026-10-20", "updated": "2026-10-21",
- "sources": ["docs/회계-정리.md", "data/ledger.csv", "evidence/2026/10/"],
- "watch": {"STATUS.md": ["435,600", "현금영수증", "승인번호"]}}
+{"title": "Costs of founding the company", "kind": "snapshot", "asof": "2026-10-20", "updated": "2026-10-21",
+ "sources": ["docs/accounting.md", "data/ledger.csv", "evidence/2026/10/"],
+ "watch": {"STATUS.md": ["435,600", "cash receipt", "approval number"]}}
 </script>
 ```
 
-- `kind`: `snapshot` 또는 `live`(현황). 화면에는 스냅샷/현황으로 표시한다.
-- `asof`: 내용의 기준일. `updated`: 실제 내용이 갱신된 날짜. 재빌드 시각으로 덮지 않는다. 시각이 필요하면 시간대 포함 ISO 8601로 프로젝트 안에서 통일한다.
-- `sources`: 저장소 루트 기준 근거 파일·폴더(폴더는 끝에 `/`). 큰 마크다운 문서의 한 절만 근거면 `docs/회계-정리.md#부가세`처럼 제목 앵커까지 적는다 — 그 절이 바뀔 때만 후보가 된다. 결과에 영향을 주는 추출기·집계 규칙 파일도 넣는다. 화면의 근거 경로와 맞춘다.
-- `watch`: 거의 매번 바뀌는 큰 상태 문서(예: STATUS.md)는 파일째 `sources`에 넣지 말고, 그 페이지와 관련된 구체적 키워드(금액, 번호, 고유 명칭)로 건다. 흔한 단어는 피하고, 값이 바뀌는 줄에도 남는 단어를 고른다. 빈 배열은 오류.
-- 필요해지면 덧붙인다(기존 키와 이중 관리하지 않게): `description`, `keywords`(목록 찾기용 — `watch` 키워드와 용도가 다르다), `topics`(의미 탐색용 복수 분류, 기존 `categories`·태그가 있으면 재사용), `related_records`(`[{"slug", "reason"}]` — 역참조는 여기서 계산), `version`·`published_at`(판본형 페이지), `source_revision`(삭제된 과거 근거를 커밋으로 가리킬 때).
-- 정적 HTML이면 JSON을 직접 읽어 목록을 만들 수 있고, 빌드형이면 빌드 도구가 같은 JSON을 최종 HTML에 출력한다. 사용자 내용을 JSON/HTML에 넣을 때 이스케이프한다.
+- `kind`: `snapshot` or `live` (current status). Show it on screen as snapshot or current status, in the project's language.
+- `asof`: the as-of date of the content. `updated`: the date the content was really updated. Do not overwrite it with the rebuild time. If a time is needed, use ISO 8601 with time zone throughout the project.
+- `sources`: evidence files and folders from the repository root (folders end in `/`). If the evidence is only one section of a large Markdown document, write down to the heading anchor, like `docs/accounting.md#vat`. It becomes a candidate only when that section changes. Include extractors and aggregation rule files that affect the result. Keep it in line with the evidence paths on screen.
+- `watch`: do not put a large status document that changes almost every time (such as STATUS.md) as a whole file in `sources`. Hang it on specific keywords related to the page (amounts, numbers, proper names). Avoid common words, and choose words that stay in the line even when the value changes. An empty array is an error.
+- Add when needed (without managing the same thing twice with existing keys): `description`, `keywords` (for finding in the list; a different use from `watch` keywords), `topics` (several categories for browsing by meaning; reuse existing `categories` or tags), `related_records` (`[{"slug", "reason"}]`; backlinks are computed from here), `version` and `published_at` (versioned pages), `source_revision` (to point to deleted past evidence by commit).
+- With static HTML the list can be built by reading the JSON directly, and with a build the build tool puts the same JSON in the final HTML. Escape user content when putting it in JSON or HTML.
 
-## `affected` — 영향 후보 찾기
+## `affected`: finding candidates for impact
 
-외부 서비스 호출 없이 변경 목록과 관계·메타데이터를 비교해, 후보의 제목·종류·기준일·탐지 이유를 출력한다. 원문 전체나 비밀값은 출력하지 않는다. 템플릿: `python3 <저장소>/tools/records-check.py affected [REV]`(기본 `HEAD` = 작업 트리 변경, 커밋 직후면 `HEAD~1`).
+Compares the list of changes with relations and metadata without calling outside services, and prints each candidate's title, kind, as-of date and why it was found. It does not print whole originals or secrets. Template: `python3 <repository>/tools/records-check.py affected [REV]` (default `HEAD` = changes in the working tree, right after a commit `HEAD~1`).
 
-비교 범위를 항상 밝힌다. `records-check.py`와 `pk_wiki.py`가 같은 인자를 받는다:
+Always state the comparison range. `records-check.py` and `pk_wiki.py` take the same arguments:
 
-| 모드 예 | 포함할 변경 |
+| Example | Changes included |
 |---|---|
-| `affected --staged` | HEAD와 인덱스 사이(이번 커밋 대상) |
-| `affected`(기본, `--working`과 같음) | 인덱스·작업 트리 변경 + 새 미추적 파일 |
-| `affected --base <기준> --head <대상>` | 두 커밋 사이(이미 커밋한 작업, 여러 커밋 점검) |
+| `affected --staged` | Between HEAD and the index (this commit) |
+| `affected` (default, same as `--working`) | Changes in the index and working tree, plus new untracked files |
+| `affected --base <base> --head <target>` | Between two commits (work already committed, checking several commits) |
 
-탐지 규칙:
+Rules for finding:
 
-1. 파일 감시: 변경 경로가 근거 파일과 같으면 후보. 폴더는 경로 경계를 지켜 비교한다(`docs/cost/`와 `docs/cost-old/`를 혼동하지 않는다). macOS 한글 파일명(NFD)은 NFC로 정규화해 비교한다.
-2. 키워드 감시: 해당 파일에서 실제 추가·삭제된 줄에 키워드가 있으면 후보. 문맥 줄과 `+++`/`---` 헤더는 내용으로 읽지 않는다. 리터럴 부분 문자열로 비교한다.
-3. 삭제 전 줄과 추가 후 줄을 모두 본다. 이름 변경은 이전·새 경로 모두. 근거 파일 자체의 삭제·이동은 키워드와 관계없이 후보. 새 미추적 파일은 전체 줄을 추가로 본다.
-4. 후보를 중복 제거하고 이유를 출력한다. Git 실패·형식 오류를 조용히 건너뛰어 "영향 없음"으로 만들지 않는다.
-5. 직접 연결·역참조·간접 소비자(목록·홈 요약·다른 페이지)까지, 문서→웹과 웹→근거 양방향으로 찾는다. `records-check.py`는 페이지를 근거로 둔 페이지까지, `pk_wiki.py`는 내부 문서의 의존까지 따라간다. 연결로 적지 않은 소비자는 스크립트가 모르므로 직접 찾는다. 같은 분류는 제목·범위를 먼저 읽을 후보로 구분하고, 미등록 변경 경로는 따로 알린다.
+1. Watching files: a candidate if the changed path is the same as an evidence file. Folders are compared at path boundaries (`docs/cost/` is not confused with `docs/cost-old/`). macOS file names (NFD) are normalized to NFC before comparing.
+2. Watching keywords: a candidate if a keyword is in a line really added to or deleted from that file. Context lines and the `+++`/`---` headers are not read as content. Compared as literal substrings.
+3. Both the lines before deletion and the lines after addition are looked at. For a rename, both the old and the new path. Deleting or moving the evidence file itself makes a candidate regardless of keywords. For a new untracked file, all lines count as added.
+4. Remove duplicate candidates and print the reasons. Do not silently skip a Git failure or a format error and turn it into "no impact".
+5. Look as far as direct links, backlinks and indirect consumers (lists, home summaries, other pages), in both directions, document → web and web → evidence. `records-check.py` follows as far as pages that use a page as evidence, `pk_wiki.py` as far as dependencies of internal documents. The scripts do not know consumers that are not written as links, so look for them yourself. Distinguish the same category as candidates whose title and scope to read first, and report unregistered changed paths separately.
 
-기계는 확인 대상을 고를 뿐이다. 실제 영향은 페이지와 근거를 열어 판단하고, 등록 밖의 대상명·기존 값·조건 검색은 에이전트가 보완한다. 누적 복구에서는 Git 변경분에 한정하지 않고 실제 자료 목록부터 조사한다. Git이 없으면 명시한 변경 경로·이전/현재 자료로 대체하고 확인 범위를 밝힌다.
+The machine only picks what to check. Judge the actual impact by opening the page and the evidence, and the agent adds the search outside the registered scope by subject names, existing values and conditions. In a repair, do not limit yourself to Git changes; investigate starting from the actual list of material. Without Git, use explicitly stated changed paths and earlier and current material, and state the range checked.
 
-## `check` — 구조 검사
+## `check`: structure check
 
-- 대상을 수동 목록 하나에서만 가져오지 않는다. 실제 페이지(`<dir>/*/index.html`)를 발견한 결과를 목록(`<dir>/index.html`)의 링크·저장소 문서 지도와 **양방향**으로 비교한다. 목록 링크는 절대 주소(`<url_prefix><슬러그>/`)와 상대 주소(`<슬러그>/`)를 모두 인정하고, 루트 직결(`url_prefix` `/`)에서도 `/style.css`·`/`·외부 주소·자원 파일 링크를 페이지로 세지 않는다(목록·`meta.json`은 기록 본문으로 세지 않는다).
-- 필수 필드·타입·날짜 형식·`kind` 값·중복 URL, 근거 경로 존재(저장소 밖 경로 불허, 삭제된 근거는 `source_revision`이 있을 때만)를 검사한다.
-- 글자 크기 정적 검사: px `font-size`, `user-scalable=no`·`maximum-scale`, viewport 메타 누락. 대화 의존 표현·'위 표' 같은 지시어 후보는 경고만 낸다(판단은 첫 방문자 검토에서).
-- 문서 쪽: 새 폴더·루트 문서·개명·삭제를 포함한 등록 누락, 제목·역할·분류 불일치, 없는 관계 대상, 끊어진 링크·앵커를 필요한 범위에서 검사한다. 생성된 역참조·분류 목록이 정본과 맞는지 본다.
-- `records-check.py`는 `<dir>` 바로 아래의 페이지만 점검한다. 정적 HTML이 없는 Worker형 사이트는 점검하지 못하고 오류로 알린다. 이때 점검 결과를 '이상 없음'으로 보고하지 않는다.
-- 빌드형 사이트는 최종 산출물을 기준으로 검사한다. 산출물이 없으면 빌드하거나 미검증으로 보고한다.
-- 오류면 비정상 종료하고 위치·원인을 출력한다. 자동 삭제나 근거 문서 재구성으로 해결하지 않는다.
+- Do not take the targets only from one hand-made list. Compare the actual pages found (`<dir>/*/index.html`) **in both directions** with the links of the list (`<dir>/index.html`) and the repository's document map. Links in the list are accepted both as absolute addresses (`<url_prefix><slug>/`) and relative ones (`<slug>/`), and at a site root (`url_prefix` `/`) links to `/style.css`, `/`, outside addresses and asset files are not counted as pages (the list and `meta.json` are not counted as records).
+- Check required fields, types, date formats, `kind` values, duplicate URLs and that evidence paths exist (no paths outside the repository, deleted evidence only with `source_revision`).
+- Static text size check: px `font-size`, `user-scalable=no` and `maximum-scale`, missing viewport meta. Wording that depends on a conversation and pointers such as "the table above" only give warnings (judged in the first-time reader review).
+- On the document side: within the range needed, check for missing registrations including new folders, root documents, renames and deletions, titles, roles and categories that do not match, missing relation targets, and broken links and anchors. See whether generated backlinks and category lists match the source.
+- `records-check.py` checks only pages directly under `<dir>`. It cannot check Worker sites without static HTML and reports an error. Do not report the result as "no problem" then.
+- Check a built site by its final output. If there is no output, build it or report it as unverified.
+- On an error, exit abnormally and print the location and cause. Do not solve it by automatic deletion or by reconstructing evidence documents.
 
-구조 검사는 의미 일치를 보증하지 않는다. 고립된 주제, 오래된 완료 상태·조건·다음 행동, 제목과 본문 범위의 차이, 이전판을 현재판처럼 안내하는 문제는 근거와 화면을 읽어 판단한다.
+The structure check does not guarantee that meanings agree. Judge isolated topics, old completion states, conditions and next actions, differences between the title and the scope of the text, and presenting an earlier version as the current one by reading the evidence and the screen.
 
-## 스크립트 사용법
+## Using the scripts
 
-- `scripts/records-check.py`: 고치지 않고 저장소 `tools/records-check.py`로 복사한다. 프로젝트 값은 저장소 루트 `.pk-docs.json`의 `records` 칸에 둔다(`pk_docs.py`와 같은 설정 파일, 없으면 이 칸만 있는 파일을 만든다):
+- Language: every script prints in the language of the project (`lang` in `.pk-docs.json`: `en`, `ko`, `ja`, `zh`; without it, the language of the instruction files). `pk_lang.py` holds the texts and must be in the same folder as the others. Detailed messages not yet translated into Japanese and Chinese come out in English.
+- `scripts/records-check.py`: copy it unedited to `tools/records-check.py` in the repository. Keep the project's values in the `records` section of `.pk-docs.json` at the repository root (the same settings file as `pk_docs.py`; if there is none, create a file with only this section):
 
   ```json
   "records": {"dir": "site/records", "url_prefix": "/records/", "doc_map": "AGENTS.md", "css": ["site/records/records.css"]}
   ```
 
-  주소 방식([웹 기록](web-records.md)의 '주소 방식 고르기')은 이 칸으로만 바꾼다 — 하위 경로 `dir` `site/records`·`url_prefix` `/records/`, 루트 직결 `dir` `site`·`url_prefix` `/`(앞뒤 슬래시는 스크립트가 맞춘다). 대화 의존 표현을 보탤 때는 `dep_extra`(정규식 목록). 칸이 없으면 하위 경로 기본값으로 돌고 그렇다고 알린다. 표준 라이브러리만 쓴다. `doc_map`은 페이지 목록을 둔 문서이고, 빼면 `AGENTS.md`·`CLAUDE.md`·`GEMINI.md` 중 있는 것을 모두 본다(`@AGENTS.md`로 불러오는 내용 포함). `wiki` 칸이 있으면 페이지를 하나하나 적었는지는 검사하지 않는다. 명령: `affected [REV]`, `check`, `list`. 만든 뒤 `check`와 `affected HEAD~3` 정도로 실제로 페이지를 잡는지 확인한다.
-- `scripts/pk_web.py`: 사람이 보는 웹 위키([웹 위키](web-wiki.md))를 만들고, `build --check`로 결과물이 정본보다 낡았는지 본다. `web` 칸이 있으면 `pk_docs.py` 점검이 함께 부른다.
-- `scripts/pk_wiki.py`: 내부 문서 위키([위키](wiki.md))의 조회와 검사. `tools/`에 `records-check.py`·`pk_docs.py`와 함께 둔다. 설정은 같은 파일의 `wiki` 칸이고 `docs`만 필수다:
+  Change the kind of address ("Choosing the address" in [web records](web-records.md)) only through this section: sub-path `dir` `site/records`, `url_prefix` `/records/`; site root `dir` `site`, `url_prefix` `/` (the script adjusts leading and trailing slashes). To add wording that depends on a conversation, `dep_extra` (list of regexes). Without the section it runs with the sub-path defaults and says so. It uses only the standard library. `doc_map` is the document with the list of pages. Without it, every existing file among `AGENTS.md`, `CLAUDE.md` and `GEMINI.md` is looked at (including content loaded with `@AGENTS.md`). If there is a `wiki` section, it does not check whether each page is listed. Commands: `affected [REV]`, `check`, `list`. After creating it, use `check` and something like `affected HEAD~3` to see that it really finds pages.
+- `scripts/pk_web.py`: builds the web wiki for people ([web wiki](web-wiki.md)) and tells with `build --check` whether the output is older than the source. If there is a `web` section, the check of `pk_docs.py` calls it too.
+- `scripts/pk_wiki.py`: lookup and checks for the wiki of internal documents ([wiki](wiki.md)). Keep it in `tools/` with `records-check.py`, `pk_docs.py` and `pk_lang.py`. Its settings are in the `wiki` section of the same file, and only `docs` is required:
 
   ```json
   "wiki": {"docs": ["docs/"], "exclude": [], "categories": "docs/categories.md", "split_hint": 40, "roles": [],
            "data": [{"file": "data/events.json", "id": "id", "title": "title", "categories": "categories"}]}
   ```
 
-  `docs`의 `"."`은 저장소 전체다. 없는 경로나 문서가 하나도 없는 경로를 적으면 오류다. `data`의 행에 분류가 있으면 분류표도 있어야 한다. 기존 연결 목록을 읽는 `maps`, 웹 목록의 `sources`·`related`, 생성 구간 `generated`는 [위키](wiki.md)의 마지막 절을 본다. `` `경로` `` 표기를 연결로 읽지 않으려면 `"code_paths": false`.
+  `"."` in `docs` is the whole repository. A path that does not exist or has no document at all is an error. If rows of `data` have categories, there must be a category table too. For `maps`, which reads an existing list of links, `sources` and `related` of a web list, and generated blocks (`generated`), see the last section of [wiki](wiki.md). To not read `` `path` `` notation as links, `"code_paths": false`.
 
-  | 명령 | 하는 일 |
+  | Command | What it does |
   |---|---|
-  | `check` | 오류(종료 코드 1): 분류 순환, 조상 중복 소속, 없는 분류·역할, 끊긴 연결·없는 절, ID 중복, 게시 문서가 비공개 문서로 링크, 읽은 문서가 없는 `docs`, 읽지 못한 연결 목록, 그 목록에 없는 문서·중복 등록. 경고: 고아 문서, 목록과 다른 제목, 이유가 빈 관계, 머리말을 적지 않은 문서의 끊긴 연결, 설정에 없는 생성 구간, 큰 분류, 빈 분류, 이유 없는 의존 |
-  | `affected [REV]` | 바뀐 파일·절에 의존하는 문서와 기록 페이지를 간접까지. 바뀐 줄에 주소가 적힌 기록 페이지도. 참고로 링크한 문서와, 아무도 연결하지 않은 변경 파일·문서는 따로. 걸리는 것이 없으면 찾지 못했다고 알린다(영향이 없다는 뜻이 아니다) |
-  | `find <말...>` | 제목·ID·별칭·분류·본문·경로에서 모든 말이 든 문서. 보관·제외 문서에 있는 것은 경로만 따로 |
-  | `show <문서>` | 분류, 의존, 참고, 역참조. 파일 경로를 주면 그 파일의 사용처. 명령이나 코드 블록 속에 경로만 적힌 문서는 '본문 언급'으로 따로 |
-  | `category [이름]` | 분류 나무, 또는 한 분류의 범위·하위 분류·소속 문서 |
+  | `check` | Errors (exit code 1): category cycles, membership in an ancestor as well, missing categories or roles, broken links and missing sections, duplicate IDs, a published document linking to a private one, `docs` with no document read, a link list that could not be read, documents missing from or registered twice in that list. Warnings: orphan documents, titles that differ from the list, relations with an empty reason, broken links in documents without front matter, generated blocks not in the settings, large categories, empty categories, dependencies without a reason |
+  | `affected [REV]` | Documents and record pages that depend on changed files and sections, including indirect ones. Also record pages whose address is written in a changed line. Separately, documents that link as a reference, and changed files and documents no one links to. If nothing is found it says so (that does not mean there is no impact) |
+  | `find <words...>` | Documents with all the words in title, ID, aliases, categories, text or path. For archived and excluded documents, only the paths, separately |
+  | `show <document>` | Categories, dependencies, references, backlinks. For a file path, where that file is used. Documents that only mention the path in commands or code blocks are listed separately as mentions |
+  | `category [name]` | The category tree, or the scope, subcategories and members of one category |
 
-  관계는 지금 작업 폴더의 문서에서 읽는다. 데이터는 파일 단위로 변경을 본다(어느 행이 바뀌었는지는 가리지 않는다). 역할이나 분류표의 분류를 적은 문서만 위키 문서로 보고, 다른 도구의 머리말이 있는 문서는 미분류로 둔다.
-- 새 판으로 바꾸기: `python3 <스킬>/scripts/pk_docs.py sync`가 저장소 사본의 판(`TOOL_VERSION`)을 스킬과 비교하고, `--write`면 바꾼다. 설정을 파일 안 상수로 고치던 옛 사본은 알려진 템플릿과 상수 말고 같을 때만 상수를 `records` 칸으로 옮기고 바꾼다. 템플릿 밖에서 고친 사본은 바꾸지 않고 알리니, 고친 내용이 설정으로 옮겨질 수 있는지 보고 사용자에게 묻는다. 프로젝트에만 필요한 기능은 사본을 고치지 말고 별도 스크립트로 둔다.
-- `scripts/records-mobile-check.js`: Playwright(Chromium) 필요. 저장소로 복사해 쓰거나 스킬 경로에서 바로 실행한다. 글자 크기 분류 규칙(클래스 이름)은 프로젝트에 맞게 고친다.
-- `scripts/mdaudit.py`: 문서 인벤토리·절 크기·항목 수·줄 손실 검증. 스킬 경로에서 바로 실행한다.
+  Relations are read from the documents in the current working folder. Changes in data are seen per file (it does not tell which row changed). Only documents with a role or a category from the category table count as wiki documents, and documents with the front matter of other tools stay uncategorized.
+- Replacing with a new version: `python3 <skill>/scripts/pk_docs.py sync` compares the version (`TOOL_VERSION`) of the repository copies with the skill, and replaces them with `--write`. For an old copy whose settings were constants in the file, it moves the constants to the `records` section and replaces it only if everything but the constants matches a known template. It does not replace a copy edited beyond the template but says so; see whether the edits can be moved to settings and ask the user. Keep features only the project needs in a separate script instead of editing the copy.
+- `scripts/records-mobile-check.js`: needs Playwright (Chromium). Copy it to the repository or run it directly from the skill path. Adjust the rules for sorting text sizes (class names) to the project.
+- `scripts/mdaudit.py`: document inventory, section sizes, item counts and lost-line check. Run it directly from the skill path.
 
-## 구현·복구 때 필요한 시험
+## Tests needed when building or repairing
 
-임시 fixture 저장소로 의미 있는 동작만 확인한다. 실제 업무 문서를 시험 삼아 바꾸지 않는다.
+Check only meaningful behavior in a temporary fixture repository. Do not change real work documents as a test.
 
-- 근거 파일 변경·키워드 줄 추가/삭제는 후보가 되고, 무관한 줄은 후보가 되지 않는지.
-- staged·커밋 범위·새 파일·이름 변경·삭제가 빠지지 않는지.
-- 페이지나 목록·문서 지도 항목을 하나 빼면 `check`가 실패하는지, 잘못된 JSON·없는 근거를 잡는지.
-- 주소 방식을 바꿨거나 템플릿을 고쳤으면 하위 경로(`/records/`)와 루트 직결(`/`) 두 설정 모두에서 `affected`·`check`·`list`가 같은 결과를 내고, 루트 직결에서 `/style.css`·`/`·자원 파일 링크를 페이지로 세지 않는지.
-- 알려진 폴더 밖의 새 문서·미등록 페이지를 전체 목록 대조에서 발견하는지.
-- 문서 정정에서 웹 기록과 간접 요약 소비자를 찾고, 웹 기록에서 근거 문서를 찾는지.
-- 한 절만 고치면 그 절에 의존하는 문서만 나오는지, 분류 순환·조상 중복·끊긴 연결·ID 중복을 하나씩 넣으면 `pk_wiki.py check`가 실패하는지. 없는 `docs` 경로처럼 읽은 것이 없을 때 정상으로 끝나지 않는지.
-- 역참조·생성 지도를 다시 만들어도 관계가 증식하지 않고 순환을 유한하게 탐색하는지.
-- 누적 복구 뒤 원문·당시 스냅샷이 보존되고, 같은 복구를 다시 해도 사본·중복 절이 늘지 않는지.
+- Whether a changed evidence file and an added or deleted keyword line become candidates, and unrelated lines do not.
+- Whether staged changes, commit ranges, new files, renames and deletions are not missed.
+- Whether `check` fails when one page or one entry of the list or document map is removed, and catches broken JSON and missing evidence.
+- If you changed the kind of address or the template, whether `affected`, `check` and `list` give the same result with both the sub-path (`/records/`) and site root (`/`) settings, and links to `/style.css`, `/` and asset files are not counted as pages at the site root.
+- Whether new documents outside known folders and unregistered pages are found by comparing with the full list.
+- Whether a correction in a document finds web records and indirect summary consumers, and a web record leads to its evidence documents.
+- Whether editing one section brings up only documents that depend on that section, and `pk_wiki.py check` fails when a category cycle, an ancestor duplicate, a broken link and a duplicate ID are put in one at a time. Whether it does not end normally when nothing was read, such as a `docs` path that does not exist.
+- Whether rebuilding backlinks and generated maps does not multiply relations, and cycles are followed finitely.
+- Whether originals and snapshots of the time are preserved after a repair, and repeating the same repair does not add copies or duplicate sections.
 
-## 프로젝트 연결
+## Connecting to the project
 
-구현한 경로·등록/제외 범위·명령·비교 모드는 통합 지침의 '운영 지침에 연결' 절차에 따라 프로젝트 지침 한 곳에 남긴다. 배포 확인용 `meta.json`에는 빌드한 커밋 해시와 빌드 시각 정도만 둔다(비밀값·허용 목록 금지). 페이지별 `updated`와 배포 빌드 시각은 역할이 다르다.
+Leave the paths built, the registered and excluded scope, commands and comparison modes in one place in the project instructions, following "Connecting to the project's instructions" in the main instructions. Keep only about the built commit hash and build time in `meta.json` for confirming a deployment (no secrets or allow lists). `updated` of each page and the build time of the deployment have different roles.
 
-## 원격에서 받기
+## Bringing in remote commits
 
-`pk_docs.py`(점검)는 시작할 때 원격을 확인해 새 커밋을 받아 온다. 사용자가 `git pull`을 하지 않아도 된다. 저장 안 된 변경이 없고 그대로 앞으로 당길 수 있을 때만 받는다. 합치거나 덮어쓰지 않는다. 커밋 훅은 원격을 보지 않는다. 끄려면 `.pk-docs.json`에 `"pull": false`, 한 번만 건너뛰려면 `check --no-pull`.
+`pk_docs.py` (the check) looks at the remote at the start and brings in new commits. The user does not have to run `git pull`. It does so only when there are no unsaved changes and it can simply move forward. It does not merge or overwrite. The commit hook does not look at the remote. To turn it off, `"pull": false` in `.pk-docs.json`; to skip it once, `check --no-pull`.
 
-| 나온 말 | 할 일 |
+| What it says | What to do |
 |---|---|
-| 새 커밋을 받았다 | 「다시 읽는다」에 나온 문서를 다시 읽는다 |
-| 커밋하지 않은 변경이 있어 받지 않았다 | 누가 고치던 것인지 본다. 이어서 할 일이면 커밋한 뒤 합치고, 남의 것이면 두고 `git merge --ff-only`를 해 본다. 되돌리거나 지우지 않는다 |
-| 갈라졌다 | 양쪽 커밋을 보고 프로젝트 지침의 방법으로 합친다. push가 곧 배포이거나 이 기기에만 있는 커밋에 승인 전 내용이 있으면 push 하지 않고 알린다. 충돌의 답이 분명하지 않으면 묻는다 |
-| 원격을 확인하지 못했다, `.git`에 쓸 수 없다 | 아래를 따른다 |
+| New commits were brought in | Read again the documents listed after "read again" |
+| Not brought in because of uncommitted changes | See whose changes they are. If they are yours to continue, commit and then combine. If they are someone else's, leave them and try `git merge --ff-only`. Do not revert or delete them |
+| Diverged | Look at the commits on both sides and combine them the way the project instructions say. If pushing is a deployment, or commits that exist only on this device hold unapproved content, do not push but say so. If the answer to a conflict is not clear, ask |
+| The remote could not be checked, or `.git` cannot be written | Follow the points below |
 
-- **Codex**: 기본 샌드박스는 네트워크를 막고 `.git`을 읽기 전용으로 둔다. 같은 점검 명령을 샌드박스 밖에서 돌리게 허용을 요청한다. 사용자는 승인만 누르면 된다.
-- **Claude의 연결 폴더**: 그 셸에는 GitHub 인증이 없고 파일 지우기도 막혀 있을 수 있다. 지우기 허락을 받고, GitHub에 닿는 클라우드 쪽에서 새 커밋을 `git bundle`로 묶어 폴더의 Git 제외 자리로 옮긴 뒤 `git fetch <번들> <브랜치>:refs/remotes/<원격>/<브랜치>`와 `git merge --ff-only`로 받는다. 끝나면 번들을 지운다.
-- **폴더가 연결되지 않은 세션**이 원격에 올렸으면, 그 폴더는 다음에 여는 AI의 점검이 받는다. 사용자에게 시키지 않는다.
-- 이 길로도 안 될 때만 무엇이 막혔는지 한 줄로 알린다.
+- **Codex**: the default sandbox blocks the network and keeps `.git` read-only. Request permission to run the same check command outside the sandbox. The user only has to approve.
+- **Claude with a connected folder**: that shell has no GitHub sign-in and deleting files may be blocked. Get permission to delete, and on the cloud side that reaches GitHub pack the new commits with `git bundle`, move the bundle to a Git-ignored place in the folder, and bring them in with `git fetch <bundle> <branch>:refs/remotes/<remote>/<branch>` and `git merge --ff-only`. Delete the bundle afterwards.
+- If **a session without the folder connected** pushed to the remote, the check of the AI that next opens the folder brings it in. Do not make the user do it.
+- Only when none of these ways works, say in one line what is blocked.

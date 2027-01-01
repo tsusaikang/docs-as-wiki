@@ -1,97 +1,96 @@
-# 문서 관리 세부 절차
+# Managing documents
 
-문서 역할 판별·정리·통합·이력 정리가 필요할 때 읽는다. 공통 원칙·적용 조건·승인 범위·판본(A/B/C)·영향 탐색·복구·완료 기준은 [통합 지침](../SKILL.md)을 따른다. 이 파일은 그 방법만 다룬다.
+Read this when you need to tell the roles of documents, organize or merge them, or organize history. For shared principles, when to apply, scope of approval, versions (A/B/C), finding the impact, repair and completion criteria follow the [main instructions](../SKILL.md). This file covers only the methods.
 
-## 문서의 역할과 보호 범위
+## Roles of documents and what to protect
 
-파일명만으로 용도를 정하지 말고, 문서가 선언한 역할·프로젝트 지침에서의 언급·다른 문서가 연결하는 방식·실제 내용으로 구분한다. 한 파일 안에 역할이 섞였으면 절 단위로도 구분한다.
+Do not decide the purpose by file name alone. Tell it by the role the document declares, how the project instructions mention it, how other documents link to it, and its actual content. If roles are mixed in one file, tell them apart by section.
 
-| 역할 | 전형적 파일 | 답하는 질문 | 세션마다 읽나 | 갱신 방식 |
+| Role | Typical file | Question it answers | Read every session? | How it is updated |
 |---|---|---|---|---|
-| 운영 지침 | `AGENTS.md`, `CLAUDE.md`, `GEMINI.md` | 어떻게 일하는가 | 읽는다 | 규칙이 바뀔 때만 그 자리를 고침, 덧붙이지 않음. 규칙 블록은 글자 그대로 |
-| 현재 상태(인수인계) | `STATUS.md`, `HANDOVER.md` | 지금 어디까지 왔고 다음은 무엇인가 | 읽는다 | 적을 때마다 **칸을 고쳐 씀**(날짜·세션 절 없음) |
-| 요구사항·백로그 | `REQUIREMENTS.md`, `TODO.md` | 남은 일의 사양은 무엇인가 | 열린 것만 | 항목 추가, 끝난 것은 결과와 링크만 |
-| 아카이브 | `*-ARCHIVE.md`, `docs/archive/` | 끝난 일의 상세는 무엇이었나 | 찾을 때만 | 완료 상세를 옮겨 붙임 |
-| 일지 | `SESSION-LOG.md`, 진행 일지 | 언제 무엇을 했나 | 찾을 때만 | 새로 만들지 않는다(경과는 커밋 메시지). 이미 있으면 보관 문서로 둔다 |
-| 확인 대기 | `QA-QUEUE.md` | 사람이 확인해 줄 것 | 미확인분만 | 확인되면 지움 |
-| 조사·설계·사양 | `<주제>-research.md` | 한 주제를 어떻게 판단했나 | 찾을 때만 | 완성 후 거의 불변 |
-| 증거·계약·전사·생성물·제품 콘텐츠 | 원문, 캡처, 청구서, 사이트 본문, 데이터 페이로드 | — | — | **내용을 고치거나 합치지 않는다.** 위치 이동만, 판정과 참조 확인을 거쳐 |
+| Operating instructions | `AGENTS.md`, `CLAUDE.md`, `GEMINI.md` | How do we work? | Yes | Corrected in place only when a rule changes, nothing appended. The rule block stays word for word |
+| Current state (handover) | `STATUS.md`, `HANDOVER.md` | How far are we and what is next? | Yes | **Sections are rewritten** each time (no sections for dates or sessions) |
+| Requirements, backlog | `REQUIREMENTS.md`, `TODO.md` | What is the spec of the remaining work? | Open items only | Items are added, finished ones keep only the result and a link |
+| Archive | `*-ARCHIVE.md`, `docs/archive/` | What were the details of finished work? | Only when looking something up | Finished details are moved here |
+| Log | `SESSION-LOG.md`, progress log | What was done when? | Only when looking something up | Do not start a new one (that goes in commit messages). Keep an existing one as an archive document |
+| Waiting for confirmation | `QA-QUEUE.md` | What does a person have to confirm? | Unconfirmed only | Deleted once confirmed |
+| Research, design, spec | `<topic>-research.md` | How was one topic judged? | Only when looking something up | Hardly changes once complete |
+| Evidence, contracts, transcripts, generated output, product content | Originals, captures, invoices, site text, data payloads | – | – | **Do not edit or merge the content.** Only move the location, after judging and checking references |
 
-크기 한도는 두지 않는다. 세션마다 읽는 문서의 크기는 지금 다루는 범위로 정해지고 이력에 따라 늘지 않는다. 크기와 증감은 `pk_docs.py`가 잰다([도입과 문서 점검](doc-check.md)).
+There is no size limit. The size of documents read every session is set by the scope dealt with now and does not grow with history. `pk_docs.py` measures size and growth ([setting up and checking documents](doc-check.md)).
 
-기본 정리 대상은 운영 지침의 중복·충돌·불명확한 실행 기준, 현재 상태, 체크포인트·인수인계 문서다. 요구사항 레지스트리는 정본 판별용으로 읽되, 광범위한 정리 요청만으로 항목을 이동·병합·삭제하지 않는다(프로젝트에 archive 규칙이 있거나 사용자가 명시할 때만). 상태 문서 안에 증거 인용·원문이 섞였으면 그 구간의 문구·화자·날짜·출처를 그대로 보존한다.
+By default the cleanup covers duplicates, conflicts and unclear working criteria in the operating instructions, the current state, and checkpoint and handover documents. Read a requirements register to tell the source, but do not move, merge or delete its items on a broad cleanup request alone (only if the project has an archive rule or the user says so). If quoted evidence or original text is mixed into a status document, preserve the wording, speaker, date and source of that part.
 
-### 판정이 갈리는 지점 (통합 지침 A/B/C의 적용 예)
+### Where judgments differ (examples of applying A/B/C of the main instructions)
 
-- **전달했다 ≠ 판본이 필요하다.** 기준은 "그 시점 내용을 나중에 증명·비교해야 하는가". 매주 보내는 운영현황은 A, 결재 난 제안서는 B.
-- **날짜가 다르다 ≠ 구버전이다.** 같은 대상·범위이고 한쪽이 다른 쪽을 고친 것임이 내용·커밋 메시지·사용자 말로 확인될 때만 대체 관계. 아니면 C로 두고 묻는다.
-- **A 유형인데 사본이 여럿일 때**: 정본 하나를 정하고, 나머지 각각의 내용이 정본·일지·Git 어딘가에 있는지 확인한 뒤 — 어디에도 없는 줄은 일지/아카이브로 이관, 모두 있으면 승인 아래 제거. 보관 폴더로 승격하지 않는다(그건 B의 처리).
-- **한 파일이 A와 B를 겸할 때**(초안이 승인본이 됨): 승인 시점 판본을 B로 떠 두고 작업 파일은 A로 계속 갱신.
+- **It was delivered ≠ it needs a version.** The test is "do we have to prove or compare the content of that time later?" A weekly operations report is A, a proposal that was signed off is B.
+- **The dates differ ≠ it is an old version.** It is a replacement only when the subject and scope are the same and the content, commit messages or the user's words confirm that one corrects the other. Otherwise keep it as C and ask.
+- **Several copies of type A**: decide on one source and confirm that the content of each of the others is somewhere in the source, a log or Git. Move lines found nowhere to a log or archive, and if everything is there, remove the copy with approval. Do not promote it to the archive folder (that is how B is handled).
+- **One file is both A and B** (a draft became the approved text): set aside the version as approved as B, and keep updating the working file as A.
 
-## 절차
+## Steps
 
-### 1. 인벤토리
+### 1. Inventory
 
 ```bash
-python3 <스킬>/scripts/mdaudit.py inventory <폴더>          # md 파일별 줄·바이트, 큰 순
-python3 <스킬>/scripts/mdaudit.py sections <파일.md> [--level 3]  # 절별 크기
-python3 <스킬>/scripts/mdaudit.py items <파일.md>             # 백로그 살아있는/완료 항목 수
-ls -R <폴더> | grep -E '_(20[0-9]{6}|backup|bak|old|final|v[0-9]+)'   # 날짜·백업 사본 후보
-git status --short; git log --oneline -15                      # 작업 트리 상태·갱신 리듬
+python3 <skill>/scripts/mdaudit.py inventory <folder>          # lines and bytes per md file, largest first
+python3 <skill>/scripts/mdaudit.py sections <file.md> [--level 3]  # size per section
+python3 <skill>/scripts/mdaudit.py items <file.md>             # number of open and finished backlog items
+ls -R <folder> | grep -E '_(20[0-9]{6}|backup|bak|old|final|v[0-9]+)'   # candidates for dated or backup copies
+git status --short; git log --oneline -15                      # state of the working tree, rhythm of updates
 ```
 
-(스크립트가 없으면 `wc -l`·`grep -n '^## '`로 대신한다.) 다른 세션이 같은 폴더를 동시에 만지고 있지 않은지, 지운 적 없는 파일이 삭제로 보이지 않는지 먼저 본다.
+(Without the script, use `wc -l` and `grep -n '^## '`.) First see that no other session is touching the same folder and that files you never deleted do not show as deleted.
 
-### 2. 진단 — 여섯 가지 신호
+### 2. Diagnosis: six signs
 
-| 신호 | 알아보는 법 | 전형적 처방 |
+| Sign | How to recognize it | Typical remedy |
 |---|---|---|
-| 상태 절의 일지화 | '지금 상태' 절이 날짜·세션별 블록으로 쌓임 | 칸 모양으로 옮기고 블록 원문은 보관 문서로 |
-| 완료 상세 잔존 | 미완료 항목 수 ≪ 완료 항목 수 | 미완료가 참조하지 않는 완료 상세를 아카이브로, 본문엔 한 줄 + 포인터 |
-| 규칙의 이중 기록·모순 | 같은 규칙이 두 문서에 있고 한쪽만 개정 | 정본을 하나 정하고 나머지는 포인터로 |
-| 누적 목록의 소진분 방치 | 취소선·(완료) 표시가 절반 이상 | 소진분은 아카이브/일지로 |
-| 낡은 서술 | 폐지된 워크플로·옛 경로·바뀐 도구 이름 | 현행으로 고치되, 이력으로 일부러 남긴 값(불가침 표시)은 구분 |
-| 사본의 난립 | 날짜·backup·final·v2 접미사 파일이 여럿 | A/B/C로 판정해 처리 |
+| The status section became a diary | The "current state" section is piled up with blocks by date or session | Move into the section layout, and the original blocks to an archive document |
+| Finished details remain | Far fewer open items than finished ones | Move finished details that open items do not refer to into the archive, leaving one line and a pointer |
+| A rule written twice or contradicting | The same rule is in two documents and only one was revised | Decide on one source and turn the others into pointers |
+| Used-up entries left in a growing list | More than half are struck through or marked done | Move the used-up ones to an archive or log |
+| Outdated descriptions | Abolished workflows, old paths, tools with changed names | Correct to the present, but tell apart values kept on purpose as history (marked as not to be touched) |
+| Copies everywhere | Several files with date, backup, final or v2 suffixes | Judge by A/B/C and handle |
 
-진단은 파일별 줄 수·신호·판정(A/B/C)과 근거·예상 처방을 한 표로 만들어 보여 주고, 범위 선택지(전부 / 큰 파일만 / 진단만)와 이관 행선지를 묻는다(통합 지침 '승인 범위').
+Make one table of lines, signs, judgment (A/B/C) with reason and expected remedy per file, show it, and ask for the scope (everything / only large files / diagnosis only) and where to move things ("Scope of approval" in the main instructions).
 
-### 3. 실행
+### 3. Doing it
 
-순서: 큰 기계적 이관 → 재작성 → 파일 이동과 참조 갱신 → 포인터 갱신. 규칙이 정해지는 이관은 파이썬으로, 판단이 걸린 재작성만 직접 읽고 쓴다.
+Order: large mechanical moves → rewriting → moving files and updating references → updating pointers. Do moves with a fixed rule in Python, and read and write by hand only rewriting that needs judgment.
 
-- **완료 항목 이관(백로그형)**: 완료 블록의 ID를 미완료 항목 본문 전체에서 grep해 한 번이라도 언급되면 유지, 아니면 이관. 본문엔 `첫 문장 (상세 → <아카이브>)` 한 줄. 참조 여부가 확인되지 않은 항목(코드·이슈·외부 문서 참조 포함)은 옮기지 않는다.
-- **상태 절을 칸 모양으로(A)**: 날짜·세션 블록 전체에서 지금 상태(현재 마일스톤, 착수 가능한 일과 순서 제약, 최근의 방향 전환)·열린 항목(입력 대기 포함)·다음 시작점·계속 유효한 결정·작업 환경 메모를 건져 같은 파일의 칸에 쓴다(`pk_docs.py status-template`). 옛 블록은 보관 문서에 원문 그대로(최신이 위). 줄 수 목표는 없다. 재작성 전 날짜 사본을 남기지 않는다(커밋이 담당).
-- **규칙 절**: 정본과 대조해 어긋난 문장을 정본 쪽으로 맞추고, 중복 절은 "정본은 X — 여기엔 X에 없는 것만" 한 줄과 잔여로 교체.
-- **이동·판본 보관**: 이동마다 옛 경로를 저장소 전체에서 grep해 링크·목차·스크립트 입력·상대 경로 이미지·기록 페이지 근거(`record-meta`)를 같이 고친다. 옮기는 파일 안의 상대 링크도 새 위치 기준으로. Git 제외 상태가 새 경로에도 걸리는지(`git check-ignore -v`), 공개 폴더·빌드 대상에 들어가지 않는지 본다.
-- **신규·이관 파일 머리말** 3~4줄: 어디서 언제 분리됐는지, 무엇이 정본인지, 새 내용은 어디에 붙이는지.
-- **가벼운 안내에서 근거까지**: 시작 안내·목차·문서 지도는 각 주제의 범위, 어떤 질문·변경에서 볼지, 상세 정본 위치를 짧게 드러낸다. 안내문에 상세 사실과 이력을 복제하지 않는다. 안내 자체가 커지면 업무 묶음별 안내로 나눠 상위 안내 → 주제·절 → 원근거로 따라가게 한다. 링크는 가능하면 실제 설명이 있는 절·안정 ID를 가리킨다. 검색에 쓰일 공식 명칭·약칭·확인된 별칭은 정본의 자연스러운 위치에 한 번 남긴다. 추정으로 동일인·동일 거래를 합치지 않고, 명칭이 비슷하지만 대상·기간이 다른 건은 구분할 단서를 남긴다.
-- **절 나누기·옮기기**: 줄 수나 고정 길이로 자르지 않는다. 따로 둘지 합칠지는 [위키](wiki.md)의 '문서로 둘 것과 두지 않을 것'으로 정한다. 옮긴 절에도 그 내용을 해석하는 데 필요한 대상·기간·전제와 출처를 함께 둔다.
-- 실행 경로가 걸린 정본(스크립트가 읽는 데이터·설정·ID 매핑)과 빌드·캐시·의존성(`node_modules`, `.venv`, `dist`, lock 파일)은 정리 대상이 아니다.
+- **Moving finished items (backlogs)**: grep the ID of a finished block in the full text of open items. If it is mentioned even once, keep it; otherwise move it. In the text leave one line, `first sentence (details → <archive>)`. Do not move items whose references could not be checked (including references from code, issues and outside documents).
+- **Status section into the section layout (A)**: from all date and session blocks, rescue the current state (current milestone, work that can start and constraints on order, recent changes of direction), open items (including waiting for input), next starting point, decisions still in force and notes on working environments, and write them in the sections of the same file (`pk_docs.py status-template`). Old blocks go word for word to an archive document (latest on top). There is no target number of lines. Do not leave a dated copy before rewriting (commits do that).
+- **Rule sections**: compare with the source and bring differing sentences in line with it, and replace duplicate sections with one line, "the source is X; here is only what X does not have", and what is left.
+- **Moving and archiving versions**: for each move, grep the old path in the whole repository and correct links, tables of contents, script inputs, relative image paths and evidence of record pages (`record-meta`) together. Relative links inside the moved file also follow the new location. See whether the Git-ignored state also applies to the new path (`git check-ignore -v`) and that it does not end up in a public folder or build target.
+- **Head of a new or moved file**, 3 or 4 lines: where and when it was split off, what the source is, where new content goes.
+- **From light guidance down to the evidence**: starting guides, tables of contents and the document map show briefly the scope of each topic, for which questions or changes to look at it, and where the detailed source is. Do not copy detailed facts and history into guidance. If the guidance itself gets large, divide it by area of work so that one follows top guidance → topic and section → original evidence. Point links at the section or stable ID that really has the explanation where possible. Leave the official name, abbreviation and confirmed aliases that people would search for once, in a natural place in the source. Do not merge people or transactions as the same by guesswork, and leave clues that tell apart cases with similar names but different subjects or periods.
+- **Splitting and moving sections**: do not cut by number of lines or a fixed length. Decide whether to keep separate or merge by "What should be a document and what should not" in [wiki](wiki.md). Keep with the moved section the subject, period, premises and sources needed to interpret it.
+- Sources tied to a running path (data, settings and ID mappings that scripts read) and builds, caches and dependencies (`node_modules`, `.venv`, `dist`, lock files) are not part of the cleanup.
 
-### 4. 검증
+### 4. Verification
 
 ```bash
-python3 <스킬>/scripts/mdaudit.py verify --orig <정리 전 파일들> --new <정리 후 폴더·파일들>   # 줄 손실 0
-grep -rn '<옛 경로 또는 옛 파일명>' <폴더>          # 이동한 파일마다 남은 참조 0
-git status --short; git diff --stat                  # C 유형 내용 불변, 의도치 않은 추적/제외 변화 없음
-grep -rE '\\u(A[C-F]|[BCD][0-9A-F])[0-9A-F]{2}' <폴더>   # 한글이 \uXXXX로 저장된 사고
+python3 <skill>/scripts/mdaudit.py verify --orig <files before> --new <folders and files after>   # no lost lines
+grep -rn '<old path or old file name>' <folder>          # no references left for each moved file
+git status --short; git diff --stat                  # type C content unchanged, no unintended change of tracked/ignored
 ```
 
-- 줄 손실 0: 정리 전 비어 있지 않은 모든 줄이 정리 후 어딘가에 있어야 한다. 의도적으로 바꾼 줄(헤딩, 재작성한 절)만 예외로 하고 목록을 보고에 적는다.
-- B로 보관했다고 보고할 이전판이 보관 경로 또는 커밋 해시에 실제로 있는지.
-- 재작성한 문서는 처음부터 끝까지 읽어 순서·포인터가 실제 파일명과 맞는지.
-- 저장소가 아니면 정리 작업 1회에 한해 `_backup-YYYYMMDD/`를 떠 두고, 검증 뒤 사용자 확인을 받아 지운다(판본으로 승격하지 않는다).
+- No lost lines: every non-empty line before the cleanup must be somewhere after it. Only lines changed on purpose (headings, rewritten sections) are exceptions, and they are listed in the report. `verify` also finds text saved by accident as `\uXXXX` escapes.
+- Whether the earlier version you will report as kept under B really is at the archive path or commit hash.
+- Read a rewritten document from start to end to see that the order and the pointers match the actual file names.
+- If it is not a repository, make `_backup-YYYYMMDD/` for this one cleanup, and delete it with the user's confirmation after verification (do not promote it to a version).
 
-### 5. 커밋과 재발 방지
+### 5. Commit and preventing recurrence
 
-단계별로 커밋한다(프로젝트 규칙이 push까지면 push). 재발 방지는 세션이 규칙을 지어 쓰지 않고 [도입과 문서 점검](doc-check.md)의 '장치 넣기'로 한다: 규칙 블록, 상태 문서 칸, `pk_docs.py`와 커밋 훅, 기준 시점. 프로젝트 고유 기준(예: A 유형에는 날짜 사본 금지)만 지침에 따로 둔다.
+Commit step by step (push too if the project rules go as far as push). To prevent recurrence, a session does not make up rules but uses "Putting in the devices" of [setting up and checking documents](doc-check.md): rule block, status document sections, `pk_docs.py` and the commit hook, baseline. Keep only the project's own criteria (for example, no dated copies for type A) separately in the instructions.
 
-## 자주 만나는 함정
+## Common traps
 
-- 취소선(~~) 항목은 "결정이 뒤집힌 이력"인 경우가 많다 — 이력 파일로 옮기되 지우지 않는다.
-- 상태 절 한가운데 '정본' 목록이 파묻혀 있다 — 옮기되 규칙 문서와 상태 절 둘 다에 포인터를 남긴다.
-- 옛 이름을 일부러 남긴 문장(구 등록 청소 등)을 낡은 서술로 오인해 고치지 않는다.
-- "수정 전에 사본을 떠 두자" — A 유형의 날짜 사본은 다음 정리 거리다. 이력은 커밋이 담당한다.
-- "Git에 있을 테니 지워도 된다" — `git ls-files`·`check-ignore`로 확인하기 전에는 보존됐다고 말하지 않는다.
-- 한 번에 다 줄이려는 욕심 — 목표 비율은 없다. 이력에 비례해 늘어난 부분과 중복만 줄이고, 애매하면 남긴다. 사람 판단이 필요한 잔여는 보고에 남긴다.
-- archive의 목적은 활성 컨텍스트를 줄이는 것이다 — 모든 내용을 복사해 총량과 중복을 늘리지 않는다. 옮긴 내용이 활성 문서처럼 읽히지 않게 역사 자료임을 밝히고, archive에서 현재 상태를 관리하지 않는다.
+- A struck-through (~~) item is often "history of a decision that was reversed". Move it to a history file, but do not delete it.
+- The list of sources is buried in the middle of a status section. Move it, but leave pointers in both the rule document and the status section.
+- Do not mistake a sentence that keeps an old name on purpose (such as cleaning up an old registration) for an outdated description and change it.
+- "Let's make a copy before editing": a dated copy of type A is the next thing to clean up. Commits keep the history.
+- "It must be in Git, so it can be deleted": do not say it is preserved before checking with `git ls-files` and `check-ignore`.
+- Wanting to reduce everything at once: there is no target ratio. Reduce only what grew in proportion to history and duplicates, and keep what is unclear. Leave in the report what needs a person's judgment.
+- The purpose of an archive is to reduce the active context. Do not increase the total and the duplicates by copying everything. State that moved content is historical so that it does not read like an active document, and do not manage the current state in the archive.

@@ -1,92 +1,94 @@
-# 도입과 문서 점검
+# Setting up and checking documents
 
-「이 프로젝트는 docs-as-wiki 스킬을 쓴다」(도입)와 「docs-as-wiki로 문서 점검해 줘」(점검)를 받았을 때 읽는다. 공통 원칙·승인 범위·판본·완료 기준은 [통합 지침](../SKILL.md)을, 문서 역할 판별과 이관 방법은 [문서 관리 세부 절차](documents.md)를 따른다. 이 파일은 세션마다 읽는 문서가 이력 때문에 불어나지 않게 하는 절차만 다룬다.
+Read this when asked "Use the docs-as-wiki skill in this project" (setting up) or "Check the documents with docs-as-wiki" (checking). For shared principles, scope of approval, versions and completion criteria follow the [main instructions](../SKILL.md), and for telling the roles of documents and moving content follow [managing documents](documents.md). This file covers only how to keep documents that are read every session from growing with history.
 
-## 기준이 되는 설계
+**Contents**: The design · How to proceed · Preparation (A to D) · 1. Diagnosis · 2. Correcting the current files · 3. Putting in the devices · Report at the end
 
-문서를 두 종류로 나눈다.
+## The design
 
-- ㉠ 세션마다 읽고 쓰는 문서: 지침, 지금 상태, 열린 항목.
-- ㉡ 필요할 때만 찾아 읽는 문서: 지난 경과, 끝난 요구사항, 특정 작업의 상세 절차, 보관.
+Divide documents into two kinds.
 
-㉠의 크기는 프로젝트가 지금 다루는 범위로 정해지고, 이력의 길이에 따라 늘지 않는다. 범위가 넓어져 커지는 것은 정상이고, 이력이 쌓여 커진 것은 ㉡으로 옮긴다. 글자 수 한도나 「최근 몇 개」 같은 기계적 제한은 두지 않는다. ㉡에는 무엇이 어디 있는지 찾을 수 있는 짧은 색인을 둔다. ㉡이 많아 색인으로 찾기 어려우면 [내부 문서 위키](wiki.md)로 바꿔 분류표와 조회 명령이 색인을 대신하게 할 수 있다(원할 때만).
+- **Group 1, read and written every session**: instructions, current state, open items.
+- **Group 2, looked up only when needed**: past events, finished requirements, detailed procedures for particular tasks, archives.
 
-이 설계를 프로젝트에 붙들어 두는 것은 세 가지다. 세션이 지어 쓰지 않는다.
+The size of group 1 is set by the scope the project deals with now and does not grow with the length of its history. Growing because the scope widened is normal. What grew because history piled up moves to group 2. Set no character limit and no mechanical limit such as "the latest few". Keep a short index in group 2 from which one can find what is where. If group 2 is so large that an index is not enough, it can be turned into a [wiki of internal documents](wiki.md), where the category table and lookup commands take the place of the index (only when wanted).
 
-| 장치 | 내용 | 만드는 법 |
+Three things hold this design in the project. Sessions do not make up their own.
+
+| Device | Content | How to create it |
 |---|---|---|
-| 규칙 블록 | 지침 파일에 글자 그대로 넣는 「문서 쓰기 규칙 (docs-as-wiki 규칙 v2.1)」(판 번호는 스크립트가 정한다) | `python3 tools/pk_docs.py rules --write <지침 파일>` |
-| 상태 문서 칸 | 지금 상태 / 열린 항목 / 다음 시작점 / 계속 유효한 결정 / 찾아볼 곳 | `python3 tools/pk_docs.py status-template` |
-| 점검 스크립트·훅 | `tools/pk_docs.py`, 설정 `.pk-docs.json`, pre-commit 훅 | 스킬의 `scripts/pk_docs.py`를 복사, `init`, `install` |
+| Rule block | "Rules for writing documents (docs-as-wiki rules v2.1)", put word for word into the instruction file (the script sets the version) | `python3 tools/pk_docs.py rules --write <instruction file>` |
+| Status document sections | Current state / Open items / Next starting point / Decisions still in force / Where to look | `python3 tools/pk_docs.py status-template` |
+| Check script and hook | `tools/pk_docs.py` with `tools/pk_lang.py`, settings `.pk-docs.json`, pre-commit hook | Copy both from the skill's `scripts/`, then `init`, `install` |
 
-## 진행 원칙
+## How to proceed
 
-- 점검과 정리 자체가 사용량을 많이 쓰지 않게 한다. 크기 측정·절 옮기기·줄 손실 검사는 스크립트로 하고, 긴 문서는 제목과 검색으로 분류한다. 하위 에이전트와 독립 검토는 꼭 필요한 곳에만 쓰고, 쓸 때는 읽을 파일과 절을 지정한다.
-- 남길지 옮길지 애매한 것은 남긴다. 덜 줄이는 쪽으로 틀린다. 목표 비율은 없다.
-- 지침 파일에 특정 AI 전용 절이 있으면 지금 작업하는 AI의 것이 아닌 절은 옮기거나 고치지 않는다.
-- 다른 AI·다른 기기의 작업 환경 메모(그 환경에서 Git이나 도구를 쓰는 법 등)는 지금 AI가 쓰지 않아도 남긴다. 지난 기록 속에 있으면 작은 별도 문서로 꺼내 상태 문서 「찾아볼 곳」에서 가리킨다.
-- 사용자가 정한 규칙(「반드시」·「하지 않는다」로 적힌 문장, 사용자 지시로 적힌 문장)에서 누가·언제·무엇을 반드시 해야 하는지가 달라지면, 넣기 전에 옛 문장과 새 문장을 나란히 모아 보여 주고 답을 받는다. 줄이거나 합치다가 「반드시」가 빠지거나 대상이 좁아지는 것도 여기에 든다(문구를 그대로 다른 문서로 옮기는 것은 아니다). 커밋 전에 정리 전후의 규칙 문장을 스크립트로 대조해 빠진 것이 없는지 보고, 답을 받기 전에는 그 문장을 고치지 않는다. 그 밖의 정리는 묻지 않고 진행한다.
+- Do not let the check and the cleanup themselves use a lot. Measure sizes, move sections and check for lost lines with scripts, and sort long documents by headings and search. Use subagents and independent review only where really needed, and then name the files and sections to read.
+- If it is unclear whether to keep or move something, keep it. Err on the side of reducing less. There is no target ratio.
+- If an instruction file has a section for a particular AI only, do not move or edit sections that are not for the AI working now.
+- Keep notes on the working environment of other AIs and devices (how to use Git or tools in that environment and so on) even if the current AI does not use them. If they are inside past records, take them out into a small separate document and point to it from "Where to look" in the status document.
+- If who must do what, or when, changes in a rule the user set (sentences written with "must" or "do not", sentences written on the user's instruction), gather the old and new sentences side by side, show them and get an answer before putting them in. This includes dropping a "must" or narrowing who it covers while shortening or merging (moving the wording unchanged to another document does not count). Before committing, compare the rule sentences before and after the cleanup with a script to see that nothing is missing, and do not change such a sentence before getting an answer. Carry out the rest of the cleanup without asking.
 
-## 시작 전 준비 (Git을 쓰는 프로젝트, 정리할 것이 있을 때)
+## Preparation (projects with Git, when there is something to clean up)
 
-정리는 올리지 않은 것이 없고 모든 브랜치가 같은 내용인 상태에서 시작한다. 그래야 결과를 모든 브랜치에 그대로 옮길 수 있다. 그 상태가 아니라고 멈추지 말고 A·B를 사용자와 함께 처리한다. 「문서 점검」 요청이 A·B 처리와 이번 한 차례 통합의 승인이다.
+Start the cleanup when nothing is left unpushed and all branches have the same content. Only then can the result be carried to every branch as it is. If that is not the case, do not stop; work through A and B with the user. The request to check the documents is the approval for handling A and B and for bringing the branches together this one time.
 
-**A. 미반영 변경 없애기**
-1. 커밋하지 않은 수정·삭제, 추적되지 않는 새 파일, stash, 원격에 올리지 않은 커밋, 로컬에만 있는 브랜치를 찾는다. 원격의 새 커밋은 점검이 받아 온다. 다른 기기에만 있는 변경은 여기서 볼 수 없으니, 그런 기기가 있는지 사용자에게 한 번 묻는다.
-2. 찾은 것을 묶음별로 표 하나에 보여 주고(경로, 개수, 크기, 무엇으로 보이는지) 처리 방안을 제안한다. 계속 쓸 파일은 맞는 자리에 두고 커밋, 임시 파일·점검용 출력·이미 커밋된 것과 같은 사본은 지움, 그 기기에서만 의미 있는 파일(기기별 설정, 캐시, 의존성, 다시 만들 수 있는 빌드 결과, 비밀값)은 `.gitignore`.
-3. 협의한 대로 처리한다. 지우는 것은 사용자가 동의한 것만. 커밋은 그 변경이 있던 브랜치에 하고 올린다.
+**A. Clear unapplied changes**
+1. Find uncommitted edits and deletions, untracked new files, stashes, commits not pushed to the remote, and branches that exist only locally. The check brings in new remote commits. Changes that exist only on another device cannot be seen here, so ask the user once whether there is such a device.
+2. Show what you found in one table, in groups (path, number, size, what it appears to be), and propose how to handle each. Files that stay in use: put them in the right place and commit. Temporary files, check output and copies identical to what is committed: delete. Files that matter only on that device (device settings, caches, dependencies, build results that can be made again, secrets): `.gitignore`.
+3. Handle them as agreed. Delete only what the user agreed to. Commit on the branch where the change was, and push.
 
-**B. 모든 브랜치를 같은 내용으로**
-1. 모든 작업 브랜치를 기본 브랜치에 병합하고, 기본 브랜치를 나머지 브랜치에 병합해 잠시 같은 내용이 되게 한 뒤 올린다. 이력을 보존하고 강제 푸시하지 않는다. 이미 같으면 하지 않는다.
-2. 충돌은 어느 쪽을 살릴지 분명하면 풀고, 판단이 필요한 곳만 양쪽을 보여 주고 묻는다.
-3. 오래 손대지 않았거나 합치면 안 될 것으로 보이는 브랜치는 목록으로 보여 주고 합칠지, 이번 결과도 반영하지 않을지 묻는다. 브랜치 삭제는 요청이 있을 때만.
-4. 배포에 연결된 브랜치에 올리는 것은 곧 배포일 수 있으니 먼저 알린다.
-5. 다른 AI가 이 정리를 위해 만든 작업 브랜치는 대상이 아니다.
+**B. Bring all branches to the same content**
+1. Merge every working branch into the default branch, then merge the default branch into the others so that they have the same content for the moment, and push. Preserve history and do not force push. If they are already the same, do nothing.
+2. Resolve a conflict when it is clear which side to keep, and ask, showing both sides, only where a judgment is needed.
+3. List branches that have not been touched for long or look as if they should not be merged, and ask whether to merge them and whether to leave them out of this result too. Delete branches only when asked.
+4. Pushing to a branch connected to deployment may be a deployment, so say so first.
+5. Working branches another AI made for this cleanup are not included.
 
-**C. 작업 브랜치에서 작업**
-1. 기본 브랜치에서 작업하는 AI 이름이 든 브랜치를 만든다(예: `docs-check-claude`). 같은 이름이 있으면 멈추고 묻는다. 시작 커밋을 보고에 적는다.
-2. 사용자에게 강조해 알린다: 결과를 반영할 때까지 기본 브랜치와 다른 브랜치에서 가능하면 작업하지 않는 것을 권한다. 그 사이 바뀌면 병합이 복잡해지고 옮긴 기록이 되살아날 수 있다.
-3. 작업이 끝나면 작업 브랜치만 올리고 다른 브랜치에는 반영하지 않는다.
+**C. Work on a working branch**
+1. Create a branch from the default branch with the name of the AI doing the work (for example `docs-check-claude`). If the name exists, stop and ask. Write the starting commit in the report.
+2. Tell the user with emphasis: until the result is applied, it is best not to work on the default branch or other branches where possible. If they change meanwhile, merging gets complicated and moved records may come back.
+3. When the work is done, push only the working branch and do not apply it to other branches.
 
-**D. 결과 반영(사용자가 반영하라고 한 뒤)**
-1. 작업 브랜치를 기본 브랜치에 병합한다. 두 AI에 시켰으면 사용자가 고른 쪽만.
-2. 기본 브랜치를 나머지 브랜치에 병합한다. 그 사이 커밋이 생긴 브랜치도 덮어쓰지 않고 병합한다. 병합 뒤 `pk_docs.py`로 ㉠ 크기를 다시 재서 옮긴 기록이 되살아나지 않았는지 본다.
-3. 올리고, 모든 브랜치가 결과를 담았는지 확인해 보고한다.
+**D. Applying the result (after the user says to apply it)**
+1. Merge the working branch into the default branch. If two AIs did the work, only the one the user chose.
+2. Merge the default branch into the others. Merge, without overwriting, branches that got commits meanwhile too. After merging, measure the size of group 1 again with `pk_docs.py` to see that moved records did not come back.
+3. Push, confirm that every branch has the result, and report.
 
-정리할 것이 없거나(진단 결과 문제 없음) 이미 v2 규칙 블록이 있는 프로젝트는 A~D 없이 진행한다. 규칙 블록만 옛 판이면 '3. 장치 넣기'의 1·2만 하면 된다.
+If there is nothing to clean up (the diagnosis found no problem) or the project already has a v2 rule block, proceed without A to D. If only the rule block is an old version, do just steps 1 and 2 of "3. Putting in the devices".
 
-## 1. 진단
+## 1. Diagnosis
 
-1. 세션을 시작할 때 자동으로 읽히거나 관례로 읽는 문서를 모두 찾는다: 지침 파일(AGENTS.md, CLAUDE.md, GEMINI.md와 거기서 `@`로 불러오는 파일), 상태·인수인계 문서(작업·브랜치마다 따로 있으면 모두), 요구사항·백로그, 진행 일지.
-2. `pk_docs.py`를 스킬 경로에서 바로 돌려 크기와 경고를 보고, Git 이력이 있으면 작업 초기와 지금을 비교한다(`git show <커밋>:<파일> | wc -m`).
-3. 확인한다: 지침 안에 날짜별 경과·세션 기록이 쌓였는가 / 상태 문서가 일지처럼 쓰이는가 / 같은 내용이 두 곳 이상에 있는가 / 수정마다 기록 파일이 쌓이는가 / Git·스크립트가 아는 값을 옮겨 적는가 / 검토·확인이 변경 크기와 무관하게 같은 강도로 붙는가 / 로컬에서 확인한 것을 배포 뒤 다시 확인하는가 / 스크립트로 할 확인을 AI가 읽거나 화면으로 하는가.
-4. 특정 AI 제품 안에서만 읽히는 노트(프로젝트 메모리, 제품의 프로젝트 지침·파일)가 있으면, 사실·결정·상태·규칙이 그곳에만 있는지 본다. 있으면 정본 문서로 옮기고 그곳에는 위치만 남기는 것을 정리 계획에 넣는다. 조율자 방식이면 [조율자 방식에서 쓰는 법](orchestrator.md) 1절을 기준으로 한다. 지침 파일이 여러 AI에서 정본으로 이어지는지도 본다([통합 지침](../SKILL.md) '프로젝트 운영 지침에 연결한다').
-5. 이미 정리한 적이 있는지 본다: 세션이 제 말로 써넣은 「불어남 방지」 규칙, 자체 크기 점검 스크립트, 옛 판의 규칙 블록. 점검은 프로젝트의 `tools/pk_docs.py`가 아니라 스킬의 `scripts/pk_docs.py`로 하고, `python3 <스킬>/scripts/pk_docs.py sync`로 저장소 사본(`pk_docs.py`, `records-check.py`, `pk_wiki.py`, `pk_web.py`)의 판을 본다.
-6. 표 하나와 서너 줄로 보고하고 넘어간다. 문제가 없으면 없다고 보고하고 고치지 않는다(장치만 없으면 장치만 넣는다).
+1. Find every document that is read automatically or by custom when a session starts: instruction files (AGENTS.md, CLAUDE.md, GEMINI.md and files they load with `@`), status and handover documents (all of them if there is one per task or branch), requirements and backlog, progress log.
+2. Run `pk_docs.py` directly from the skill path to see sizes and warnings, and if there is Git history, compare the early days with now (`git show <commit>:<file> | wc -m`).
+3. Check: are dated events or session records piled up in the instructions / is the status document used like a diary / is the same content in two or more places / does a record file pile up for each edit / are values that Git or scripts know copied by hand / are review and checking equally heavy whatever the size of the change / is what was checked locally checked again after deployment / does the AI read or look at screens for checks a script could do?
+4. If there are notes that are read only inside a particular AI product (project memory, the product's project instructions or files), see whether facts, decisions, statuses or rules exist only there. If so, include in the cleanup plan moving them to source documents and leaving only the location there. In an orchestrator setup, go by section 1 of [using the skill in an orchestrator setup](orchestrator.md). Also see whether the instruction files lead to the source from each AI ("Connecting to the project's instructions" in the [main instructions](../SKILL.md)).
+5. See whether it was cleaned up before: rules against growth that a session wrote in its own words, a size check script of the project's own, an old rule block. Check with the skill's `scripts/pk_docs.py`, not the project's `tools/pk_docs.py`, and look at the versions of the repository copies (`pk_docs.py`, `pk_lang.py`, `records-check.py`, `pk_wiki.py`, `pk_web.py`) with `python3 <skill>/scripts/pk_docs.py sync`.
+6. Report in one table and three or four lines, and move on. If there is no problem, say so and edit nothing (if only the devices are missing, put in only the devices).
 
-## 2. 지금 파일 고치기
+## 2. Correcting the current files
 
-1. 지침 파일에는 규칙과 문서 지도만 둔다. 현재 상태는 상태 문서 링크로, 특정 작업에서만 쓰는 긴 절차는 문구를 바꾸지 않고 주제 문서로 옮긴 뒤 언제 읽는지만 남긴다.
-2. 지울 때는, 다른 문서에 이미 있다고 보고 지우는 경우에도 그 내용이 실제로 어디 있는지 줄마다 확인한다(`mdaudit.py verify`). 찾지 못한 내용은 지우지 말고 맞는 문서로 옮긴다.
-3. 상태 문서를 칸 모양으로 옮긴다. 날짜 절 전체에서 지금 상태·열린 항목·다음 시작점·계속 유효한 결정·작업 환경 메모를 건져 칸에 넣고, 날짜 절은 원문 그대로 보관 문서로 옮긴다(최신이 위). 사용자가 준 이 프로젝트만의 기준(글·코드를 쓰는 기준, 넣지 않기로 한 것, 용어·표기 결정, 하지 말라고 한 것)이 지난 기록에만 있으면 지침의 규칙이나 기준 문서로 올린 뒤 옮긴다.
-4. 요구사항·백로그는 열린 것만 본문을 두고, 끝난 것은 결과와 링크만 남긴다(documents.md '완료 항목 이관').
-5. 옮긴 절을 가리키는 링크와 「위 ○○ 절을 따른다」 같은 문장을 고친다. `pk_docs.py links`로 끊긴 링크·없는 앵커를 찾는다. 이번 정리 전부터 끊겨 있던 것도 그대로 두지 않는다: 대상이 옮겨졌으면 고치고, 이 기기에만 있고 Git에 없는 파일이면 목록으로 보여 주고 묻고, 어디에도 없으면 링크를 풀되 무엇을 가리키던 것인지 글로 남긴다. 보관 문서와 증거·생성물 본문은 링크 말고는 바꾸지 않으며, 수가 많으면 파일별 개수로 보고하고 처리 범위를 묻는다.
+1. Keep only rules and the document map in the instruction file. Replace the current state with a link to the status document, and move long procedures used only for particular tasks to topic documents without changing the wording, leaving only when to read them.
+2. When deleting, even when you delete something because you believe it is already in another document, confirm line by line where that content really is (`mdaudit.py verify`). Do not delete content you cannot find; move it to the right document.
+3. Move the status document into the section layout. From all the dated sections, rescue the current state, open items, next starting point, decisions still in force and notes on working environments into the sections, and move the dated sections word for word to an archive document (latest on top). If criteria for this project that the user gave (criteria for writing text or code, things decided against, decisions on terms and notation, things the user said not to do) exist only in past records, raise them to the rules in the instructions or to a criteria document before moving.
+4. In requirements and backlog, keep the full text only of open items, and for finished ones only the result and a link ("Moving finished items" in documents.md).
+5. Correct links that point to moved sections and sentences such as "follow the section ... above". Find broken links and missing anchors with `pk_docs.py links`. Do not leave those that were broken before this cleanup either: if the target moved, correct it; if it is a file only on this device and not in Git, list it and ask; if it is nowhere, remove the link but leave in words what it pointed to. Do not change anything but links in archive documents, evidence and generated output, and if there are many, report the number per file and ask how far to go.
 
-## 3. 장치 넣기
+## 3. Putting in the devices
 
-1. 스킬의 `scripts/pk_docs.py`를 저장소의 `tools/pk_docs.py`로 복사한다. 이미 있으면 `python3 <스킬>/scripts/pk_docs.py sync --write`로 새 판으로 바꾼다(웹 기록의 `tools/records-check.py`도 함께 맞추고, 옛 사본의 상수는 `.pk-docs.json`의 `records` 칸으로 옮긴다). 템플릿 밖에서 고친 사본이라 바꾸지 않았다고 나오면 고친 내용을 보여 주고 묻는다.
-2. `python3 tools/pk_docs.py rules --write <지침 파일>`로 규칙 블록을 넣는다. 세션이 전에 써넣은 비슷한 규칙 문장은 블록과 겹치면 지우고, 블록에 없는 프로젝트 고유 기준은 남긴다. 옛 스킬이 넣은 「읽기 전용 요청은 쓰기 작업으로 넓히지 않는다」류 문장은 블록 8번(확인한 사실은 기록)과 어긋나므로 지운다. 사용자 지시로 적힌 문장이면 진행 원칙대로 묻는다. 사용자가 정한 문장이 약해지면 진행 원칙대로 묻는다.
-3. `python3 tools/pk_docs.py init --read <㉠ 파일...> --status <상태 문서...> --archive <보관 폴더/...>`로 설정을 만들고 기준 시점을 잡는다. 정리 커밋 뒤라면 `baseline`으로 다시 잡는다.
-4. `python3 tools/pk_docs.py install`로 훅을 넣는다. 이미 pre-commit 훅이 있으면 건드리지 않고, 출력된 한 줄을 그 훅에 넣을지 사용자에게 묻는다.
-5. 자체 크기 점검 스크립트가 있으면 지우지 않고, `pk_docs.py`가 무엇을 대신하는지 보고한 뒤 사용자에게 맡긴다.
-6. `python3 tools/pk_docs.py`가 경고 없이 끝나는지 보고 커밋한다.
+1. Copy the skill's `scripts/pk_docs.py` and `scripts/pk_lang.py` to the repository's `tools/`. If they are already there, replace them with the new version by `python3 <skill>/scripts/pk_docs.py sync --write` (it also brings `tools/records-check.py` for web records in line, and moves the constants of an old copy to the `records` section of `.pk-docs.json`). If it says a copy was not replaced because it was edited beyond the template, show what was edited and ask.
+2. Put in the rule block with `python3 tools/pk_docs.py rules --write <instruction file>`. Delete similar rule sentences that sessions wrote earlier where they overlap with the block, and keep criteria of the project that are not in the block. Delete sentences an old skill put in such as "do not widen a read-only request into writing work", because they contradict rule 8 of the block (record confirmed facts). If it was written on the user's instruction, or if a sentence the user set would become weaker, ask as "How to proceed" says.
+3. Create the settings and take the baseline with `python3 tools/pk_docs.py init --read <group 1 files...> --status <status documents...> --archive <archive folder/...>`. It records the language of the project's documents as `lang`; if it guessed wrong, add `--lang en|ko|ja|zh`. After the cleanup commit, take the baseline again with `baseline`.
+4. Put in the hook with `python3 tools/pk_docs.py install`. If there is already a pre-commit hook, leave it alone and ask the user whether to add the printed line to that hook.
+5. If the project has its own size check script, do not delete it. Report what `pk_docs.py` does in its place and leave it to the user.
+6. See that `python3 tools/pk_docs.py` ends without warnings, and commit.
 
-## 끝낼 때 보고
+## Report at the end
 
-- 시작 커밋, 작업 브랜치와 마지막 커밋, 원격에 올렸는지. 다른 브랜치에는 아직 반영하지 않았다는 것.
-- 준비에서 처리한 것: 커밋·삭제·제외 규칙에 넣은 것, 병합한 브랜치.
-- 정리 전후 글자 수(㉠과 ㉡을 나누어). `pk_docs.py` 출력으로.
-- 옮긴 것, 지운 것(그 내용이 남은 곳과 함께), 건져 낸 것을 한 줄씩. 끊긴 링크 처리 전후 개수와 물을 파일 목록.
-- 애매해서 남긴 것.
-- 규칙 문장 대조 결과: 뜻·세기·범위가 달라진 문장의 옛·새 표와 답을 받았는지(없으면 없다고).
-- 규칙으로 올린 프로젝트 기준(어디서 어디로), 사용자 결정이 필요해 남긴 것.
+- Starting commit, working branch and its last commit, whether it was pushed. That it has not been applied to other branches yet.
+- What was handled in the preparation: committed, deleted, put in ignore rules, branches merged.
+- Characters before and after the cleanup (groups 1 and 2 separately), from the output of `pk_docs.py`.
+- What was moved, deleted (with where that content remains) and rescued, one line each. Number of broken links before and after, and the list of files to ask about.
+- What was kept because it was unclear.
+- Result of comparing rule sentences: a table of old and new sentences whose meaning, strength or scope changed, and whether an answer was given (if none, say none).
+- Project criteria raised to rules (from where to where), and what is left because it needs the user's decision.

@@ -1,68 +1,70 @@
-# 새 구조로 바꾸기
+# Moving to the new structure
 
-점검 명령의 `[구조]` 줄이 「아직 새 구조로 바뀌지 않았다」나 「전환이 멈춰 있다」고 할 때 읽는다. 새 구조는 두 가지다. 내부 문서는 주제마다 내용을 둘 자리가 하나뿐인 [위키](wiki.md)이고, 사람이 보는 웹 기록은 거기서 만든 [웹 위키](web-wiki.md)다.
+Read this when the `[structure]` line of the check command says "not converted to the new structure yet" or "the move has stopped". The new structure is two things. Internal documents are a [wiki](wiki.md) in which each topic has only one place for its content, and the web records people read are a [web wiki](web-wiki.md) built from them.
 
-**사용자가 따로 말하지 않아도 이 스킬을 쓰는 순간 확인하고, 아직이면 이번 요청보다 먼저 바꾼다.** 스킬을 설치한 뒤 사용자가 전환보다 다른 일을 먼저 부탁하는 것이 보통이기 때문이다. 그래서 전환할지는 묻지 않는다. 원본에 반영하기 전에는 승인받는다.
+**Only progress records and internal documents move.** What the project produces for its readers stays in its own form ("What it covers" in the [main instructions](../SKILL.md)). If the project's purpose is to provide information, sort this out first: list which folders and pages are that information, leave them out of the move, and put them in `exclude` where the wiki settings would take them in. Convert the remaining instructions, status, decisions and progress records. If nothing else is left to convert, record it with `move done --own "<what was left alone>"`.
 
-## 상태마다 할 일
+**Check at the moment this skill is used, without the user having to say so, and if it is not done yet, convert before this request.** After installing the skill, users normally ask for something other than the move first. So do not ask whether to convert. Get approval before applying the result to the original.
 
-상태는 `.pk-docs.json`의 `structure` 칸에 있다. 전환하는 동안은 전환 브랜치(`docs/wiki`)의 것, 반영한 뒤에는 원래 브랜치의 것을 읽는다. 어느 AI든 `pk_docs.py`로 같은 것을 본다. 대화나 제품 메모리의 기억으로 판단하지 않는다.
+## What to do in each state
 
-| `[구조]` 줄 | 할 일 |
+The state is in the `structure` section of `.pk-docs.json`. During the move, the one on the branch for the move (`docs/wiki`) is read, and after it is applied, the one on the original branch. Every AI sees the same through `pk_docs.py`. Do not judge from memory of a conversation or product memory.
+
+| `[structure]` line | What to do |
 |---|---|
-| 새 구조 | 원래 요청을 한다 |
-| 아직 바뀌지 않았다, 도입하지 않았다 | 따로 설계한 구조가 있는지 보고, 없으면 아래 '전환 순서'를 먼저 한다 |
-| 이 브랜치에서 전환 중 | 「다음 할 일」부터 이어서 한다 |
-| 다른 세션이 전환하는 중 | 또 시작하지 않는다. 원래 요청은 지금 구조에서 한다 |
-| 전환이 멈춰 있다 | 그 브랜치를 이어받아 먼저 끝낸다 |
-| 승인을 기다린다 | 원래 요청은 지금 구조에서 하고, 승인이 남았다고 한 줄로 알린다 |
+| new structure | Do the original request |
+| not converted yet, or the skill not adopted yet | See whether the project has a structure of its own, and if not, do "Order of the move" below first |
+| moving on this branch | Continue from "Next" |
+| another session is converting | Do not start another. Do the original request in the current structure |
+| the move has stopped | Take over that branch and finish it first |
+| waiting for approval | Do the original request in the current structure, and say in one line that approval is pending |
 
-먼저 처리하는 예외는 셋이다. 문서를 고치지 않고 답만 하면 되는 질문, 「조회만」「고치지 마」라는 요청, 사용자가 급하다고 한 일. 처리한 뒤 전환을 시작한다. 조회만 하라고 했으면 아직 새 구조가 아니라고 한 줄로 알리고 멈춘다.
+Three exceptions come first: questions that only need an answer without editing documents, requests that say "only look" or "do not change anything", and work the user said is urgent. After handling them, start the move. If the user said to only look, say in one line that the project does not have the new structure yet, and stop.
 
-## 전환 순서
+## Order of the move
 
-1. **사용자에게 한두 문장으로 알린다.** 이 프로젝트의 문서를 새 구조로 먼저 바꾸고, 부탁한 일은 그다음에 한다는 것, 복사본에서 바꾸므로 원본은 승인받은 뒤에만 바뀐다는 것, 원하지 않으면 멈추라고 하면 된다는 것. 대답을 기다리지 않고 시작한다.
-2. **복사본을 만들고 시작했다고 적는다.** `git worktree add -b docs/wiki ../<폴더>-wiki`나 따로 복제한 폴더를 쓴다. 다른 세션이 쓰는 폴더의 브랜치를 바꾸지 않는다. 커밋하지 않은 변경은 복사본에 들어오지 않으니 누구의 것인지 보고, 반영하기 전에 합친다. 복사본에서 설정 파일이 없으면 `pk_docs.py init`으로 만들고, `pk_docs.py move start --by "<AI 이름과 날짜>"`를 적어 커밋한다.
-   - **승인 전에는 원래 브랜치에 커밋도 push도 하지 않는다.** 시작 표시는 전환 브랜치에만 있고, 점검이 그 브랜치를 찾아 읽는다.
-   - 전환 브랜치의 push는 프로젝트 지침이나 사용자가 push를 맡긴 경우에만 한다. 브랜치를 올리기만 해도 미리보기를 배포하는 저장소가 있다. push 하지 않으면 다른 기기의 세션은 전환 중인지 모른다.
-3. **바꾼다.** 지침에 옛 이름(`project-knowledge`)이 있으면 `docs-as-wiki`로 고치고, 규칙 블록은 `pk_docs.py rules --write <지침 파일>`로, 스크립트 사본은 `sync --write`로 바꾼다. 내부 문서는 [위키](wiki.md)의 '언제 위키 방식으로 두나'를 순서대로 한다. 웹 기록이 있으면 [웹 위키](web-wiki.md)로 바꾼다. 웹 기록이 없는 프로젝트에 사이트를 새로 만들지 않는다. 소스 코드는 고치지 않는다. 문서 경로를 읽는 코드나 배포 설정이 있으면 그 문서는 옮기지 않거나, 함께 고칠 곳을 승인받을 때 보인다.
-4. **멈춰도 이어지게 한다.** 한 단계가 끝날 때마다 커밋하고 `pk_docs.py move next "<남은 일>"`로 다음 할 일을 적는다. 세션이 길어지면 여기까지 적고 사용자에게 알린다. 24시간 넘게 움직임이 없으면 다음 세션이 이어받는다.
-5. **보여 주고 승인받는다.** `pk_docs.py move wait`를 적어 커밋하고, 달라진 것을 짧게 보인다: 주제별 자리, 합친 중복, 지우거나 보관으로 옮긴 문서, 서로 어긋나 확인이 필요한 내용, 뜻이 달라진 규칙의 옛 문장과 새 문장, 웹 미리보기.
-6. **기다리는 동안 원래 요청을 한다.** 지금 구조의 원본에서 평소처럼 하고 커밋한다. 승인이 늦어져도 사용자의 일은 멈추지 않는다.
-7. **승인받으면 반영한다.** 그동안 원본에 생긴 변경을 전환 브랜치에 합치고, 그 내용도 새 자리로 옮긴다. 검사를 다시 돌리고 `pk_docs.py move done`을 적은 뒤 원래 브랜치에 합친다. `done`은 위키 설정과 검사가 갖춰지지 않으면 거절한다. 배포에 연결된 브랜치면 배포까지 승인받았는지 확인한다.
+1. **Tell the user in one or two sentences.** That this project's documents will be converted to the new structure first and the requested work comes after that, that what the project produces for its readers is not touched, that it is done in a copy so the original changes only after approval, and that they can say stop if they do not want it. Start without waiting for an answer.
+2. **Make a copy and record that it started.** Use `git worktree add -b docs/wiki ../<folder>-wiki` or a separately cloned folder. Do not switch the branch of a folder another session uses. Uncommitted changes do not come into the copy, so see whose they are and combine them before applying. If the copy has no settings file, create it with `pk_docs.py init`, then run `pk_docs.py move start --by "<AI name and date>"` and commit.
+   - **Before approval, neither commit nor push to the original branch.** The start mark is only on the branch for the move, and the check finds and reads that branch.
+   - Push the branch for the move only when the project instructions or the user leave pushing to you. Some repositories deploy a preview as soon as a branch is pushed. Without a push, sessions on other devices do not know that a move is in progress.
+3. **Convert.** If the instructions use the old name (`project-knowledge`), change it to `docs-as-wiki`. Replace the rule block with `pk_docs.py rules --write <instruction file>` and the script copies with `sync --write`. For internal documents, follow "When to use the wiki form" in [wiki](wiki.md) in order. If there are web records of the project's progress, convert them to a [web wiki](web-wiki.md). Do not build a new site in a project without web records. Do not edit source code. If code or deployment settings read a document's path, either do not move that document or show what has to be edited together when asking for approval.
+4. **Make it possible to continue after a stop.** Commit at the end of each step and record what is left with `pk_docs.py move next "<what is left>"`. If the session gets long, write up to there and tell the user. If nothing moves for more than 24 hours, the next session takes over.
+5. **Show it and get approval.** Run `pk_docs.py move wait`, commit, and show briefly what changed: the place for each topic, merged duplicates, documents deleted or moved to the archive, content that contradicts and needs confirmation, the old and new sentences of rules whose meaning changed, and a web preview.
+6. **While waiting, do the original request.** Do it as usual in the original with the current structure, and commit. The user's work does not stop because approval takes time.
+7. **Apply it once approved.** Merge changes made in the original meanwhile into the branch for the move, and move that content to its new place too. Run the checks again, run `pk_docs.py move done`, and merge into the original branch. `done` refuses if the wiki settings and checks are not in place. If the branch is connected to deployment, make sure the deployment is approved too.
 
-사용자가 바꾸지 않겠다고 하면 원래 브랜치에서 `pk_docs.py move done --own "<사용자 결정과 날짜>"`로 적어 다음 세션이 다시 시작하지 않게 한다. 저장소에 아무것도 남기고 싶지 않거나 이 스킬의 설정이 없는 프로젝트면 `--local`을 붙인다. 이 기기의 Git 설정에만 적힌다.
+If the user says not to convert, record it on the original branch with `pk_docs.py move done --own "<the user's decision and date>"` so that the next session does not start again. If the user wants nothing left in the repository, or the project has no settings of this skill, add `--local`. It is then recorded only in the Git settings of this device.
 
-## 따로 설계한 구조가 있는 프로젝트
+## Projects with a structure of their own
 
-누가 만든 프로젝트든 기본은 바꾸는 것이다. 남의 저장소이거나 여러 사람이 함께 쓴다는 것만으로는 미루지 않는다. **누가 일부러 설계한 문서 구조**만 허물지 않는다. 시작하기 전에 지침, README, 설정 파일, 문서를 읽는 스크립트를 보고 가른다.
+Whoever made the project, the default is to convert. Do not put it off just because it is someone else's repository or several people use it. Only **a document structure someone designed on purpose** is not torn down. Before starting, look at the instructions, README, settings files and scripts that read documents, and decide.
 
-| 설계한 구조로 본다(하나라도 분명하면) | 설계한 구조가 아니다 |
+| Counts as a designed structure (if even one is clear) | Not a designed structure |
 |---|---|
-| 어느 내용을 어느 문서에 두는지 정한 규칙이 있고 실제 문서가 그것을 따른다 | 지침 파일, README, 인수인계, 할 일 문서가 그때그때 쌓였다 |
-| 문서를 읽거나 검사하는 도구가 있다(문서 사이트 생성기, 자체 검사, 배포 검사, 관계 대장) | 도구가 처음 만들어 준 지침과 빈 폴더뿐이다 |
-| 다른 사람이 만든 문서 관리 스킬이나 도구가 정한 모양을 따른다 | 이 스킬의 옛 이름(`project-knowledge`)으로 관리하던 문서다 |
-| 문서마다 정해진 형식과 번호가 있고 서로 가리킨다(결정 기록, 규격 문서, 자체 위키) | 날짜나 작업 이름으로 된 문서가 늘어서 있다 |
+| There are rules for which content goes in which document, and the actual documents follow them | Instruction files, README, handovers and to-do documents piled up as they came |
+| There are tools that read or check the documents (documentation site generator, own checks, deployment checks, ledger of relations) | Only instructions and empty folders that a tool created at the start |
+| It follows the form set by a document management skill or tool someone else made | Documents managed under the old name of this skill (`project-knowledge`) |
+| Each document has a set format and number, and they refer to each other (decision records, specifications, own wiki) | A row of documents named after dates or tasks |
 
-이 스킬의 규칙 블록과 상태 문서 칸은 설계한 구조로 치지 않는다. 그것이 새 구조로 옮겨 갈 대상이다.
+This skill's rule block and status document sections do not count as a designed structure. They are what moves to the new structure.
 
-가르기 어려우면 설계한 구조로 보고 바꾸지 않은 채, 본 것을 한 줄로 알린다. 설계한 구조면 다음대로 한다.
+If it is hard to tell, take it as a designed structure, do not convert, and say in one line what you saw. For a designed structure, do the following.
 
-1. **그대로 둔다.** 원래 요청은 그 프로젝트의 방식대로 하고, 어떤 구조라서 바꾸지 않았는지 사용자에게 한 줄로 알린다.
-2. **이 스킬을 쓰던 프로젝트면 모자란 곳도 본다.** 주제마다 정본이 한 곳인지, 같은 규칙이 여러 문서에 겹쳐 있지 않은지 몇 주제를 골라 찾아보고, 웹 기록이 있으면 분류·찾기·서로 가리키는 문서를 갖췄는지 본다. 모자란 부분만 전환 순서대로 바꾼다. 연결 목록은 옮기지 않고 `wiki.maps`로 읽는다.
-3. **`pk_docs.py move done --own "<확인한 것>"`**으로 적어 다음 세션이 다시 묻지 않게 한다. 이 스킬의 설정이 없는 프로젝트면 `--local`을 붙여 저장소에 파일을 넣지 않는다.
+1. **Leave it as it is.** Do the original request the project's way, and tell the user in one line what structure it is and that you therefore did not convert.
+2. **If the project has used this skill, also look for what is lacking.** Pick a few topics and see whether each has one source and whether the same rule is repeated in several documents, and if there are web records, whether they have categories, search and backlinks. Convert only the lacking parts in the order of the move. Do not move a list of links; read it with `wiki.maps`.
+3. Record it with **`pk_docs.py move done --own "<what you checked>"`** so that the next session does not ask again. In a project without settings of this skill, add `--local` so that no file goes into the repository.
 
-## 다른 사람과 주고받는 프로젝트
+## Projects exchanged with other people
 
-- **받아서 이어갈 때**: 위 기준으로 가르고, 설계한 구조가 아니면 도입까지 함께 전환한다. 원본에 반영하기 전 승인은 똑같이 받는다. 스킬의 점검은 받아 온 저장소의 스크립트를 실행하지 않는다. 저장소의 `tools/` 사본을 직접 돌리기 전에는 스킬의 것과 같은지 `sync`로 본다.
-- **남이 받아갈 때**: 문서·설정·점검 도구가 저장소 안에 있어 스킬이 없어도 이어진다. 지침의 규칙 블록이 `tools/pk_docs.py`를 가리키고, 찾기와 검사도 `tools/`의 사본으로 한다. 커밋 훅은 Git이 복제하지 않으므로 처음 점검할 때 `install`을 안내받는다.
-- **판이 다를 때**: 저장소의 사본이 스킬보다 새 판이면 `sync`는 아무것도 바꾸지 않는다. 저장소의 사본으로 일한다.
-- **공개하거나 넘기기 전**: 내부 문서와 웹 기록에 개인 정보나 계약 내용이 있는지 보고, 지난 커밋에도 남아 있다는 것을 사용자에게 알린다.
+- **When you receive one and continue it**: decide by the criteria above, and if it is not a designed structure, convert it including setting up the skill. Approval before applying to the original is needed just the same. The skill's check does not run scripts of the received repository. Before running the copies in the repository's `tools/` directly, see with `sync` whether they are the same as the skill's.
+- **When someone else receives it**: the documents, settings and check tools are inside the repository, so work continues even without the skill. The rule block in the instructions points to `tools/pk_docs.py`, and searching and checking use the copies in `tools/`. Git does not clone commit hooks, so the first check tells them to run `install`.
+- **When the versions differ**: if the repository's copies are newer than the skill, `sync` changes nothing. Work with the repository's copies.
+- **Before publishing or handing over**: see whether internal documents and web records contain personal information or contract content, and tell the user that it also remains in past commits.
 
-## Git이 없는 프로젝트
+## Projects without Git
 
-완료 표시와 되돌리기가 Git에 기대므로 점검 명령이 돌지 않는다. 전환을 시작하지 말고, Git으로 관리를 시작할지 사용자에게 한 번 묻고 원래 요청을 한다.
+The finished mark and the way back depend on Git, so the check command does not run. Do not start the move. Ask the user once whether to start managing the project with Git, and do the original request.
 
-## 조율자 방식에서
+## In an orchestrator setup
 
-조율자는 전환을 한 스레드에만 맡긴다. 여러 프로젝트를 한곳에서 챙기더라도 상태의 정본은 각 저장소의 `structure` 칸이다. 그래야 다른 도구에서 연 세션도 같은 것을 본다.
+The orchestrator gives the move to one thread only. Even when several projects are looked after from one place, the source of the state is the `structure` section of each repository, so that sessions opened in other tools see the same.

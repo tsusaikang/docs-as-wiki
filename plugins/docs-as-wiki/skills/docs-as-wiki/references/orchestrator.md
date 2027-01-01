@@ -1,42 +1,42 @@
-# 조율자 방식에서 쓰는 법
+# Using the skill in an orchestrator setup
 
-프로젝트가 조율자 방식으로 돌아갈 때만 읽는다. 조율자 방식이란 한 세션(조율자)이 사용자와 대화하며 일을 다른 세션(스레드·작업자)에 맡기고 결과를 모아 전하며, 여러 세션이 같은 문서를 함께 고칠 수 있는 구조다. 프로젝트 지침이나 세션 안내가 그렇다고 말하거나, 지금 세션이 일을 맡기는 쪽이거나 맡겨진 쪽이면 이 방식이다. 한 세션이 처음부터 끝까지 일하는 프로젝트(다른 AI가 차례로 이어받는 경우 포함)에는 적용하지 않는다.
+Read this only when the project runs with an orchestrator: one session (the orchestrator) talks with the user, hands work to other sessions (threads, workers), gathers and passes on the results, and several sessions may edit the same documents. It applies if the project instructions or the session guidance say so, or if this session hands out work or was handed work. It does not apply to projects where one session works from start to end (including different AIs taking over in turn).
 
-규칙 블록, 상태 문서 칸, 점검 스크립트, [통합 지침](../SKILL.md)의 원칙과 완료 기준은 그대로다. 이 파일은 **누가 어디에 언제 적는가**만 더한다. 공통 원칙·승인 범위는 통합 지침을, 도입 절차는 [도입과 문서 점검](doc-check.md)을 따른다.
+The rule block, status document sections, check script, and the principles and completion criteria of the [main instructions](../SKILL.md) stay as they are. This file adds only **who writes what, where and when**. For shared principles and scope of approval follow the main instructions, and for setting up follow [setting up and checking documents](doc-check.md).
 
-## 1. 정본은 프로젝트 폴더의 문서, 메모리는 길잡이
+## 1. The source is the documents in the project folder, memory is a guide
 
-- 사실·결정·상태·열린 항목의 정본은 프로젝트 폴더의 마크다운(지침 파일, 상태 문서, 주제 문서)이다. 다른 AI(Codex, Antigravity 등)가 이어받을 수 있어야 하므로, 정본 폴더는 그 AI들도 여는 곳(사용자 컴퓨터의 저장소와 그 원격)에 둔다. 한 AI 제품 안에서만 보이는 공간(그 제품의 공유 폴더, 프로젝트 메모리, 대화)에만 있는 사실은 다른 AI에게 없는 사실이다.
-- 「세션마다 읽는 문서」(규칙 블록이 말하는 지침·지금 상태·열린 항목)는 이 정본 문서다. 세션이 시작될 때 자동으로 읽히는 메모리 색인이 있으면, 그 색인은 정본으로 가는 입구 역할만 한다.
-- 프로젝트 메모리(제품 전용 도구로만 읽고 쓰는 노트)에는 두 가지만 둔다.
-  1. 길잡이: 정본 폴더 위치, 먼저 읽을 지침·상태 문서 경로, 점검 명령.
-  2. 조율 운영 메모: 일을 나누는 기준, 그 제품의 도구를 쓰는 법처럼 그 제품 안에서만 뜻이 있는 것.
-- 프로젝트의 사실·결정·상태·열린 항목은 메모리에 적지 않는다. 메모리에 이미 있으면 정본 문서로 옮기고 메모리에는 링크 한 줄만 남긴다. 메모리와 문서가 어긋나면 문서를 따르고 메모리를 고친다.
+- The source of facts, decisions, statuses and open items is the Markdown in the project folder (instruction files, status document, topic documents). Other AIs (Codex, Antigravity and so on) must be able to take over, so keep the source folder where those AIs open it too (the repository on the user's computer and its remote). A fact that exists only in a space visible inside one AI product (its shared folder, project memory, conversations) does not exist for other AIs.
+- "Documents read every session" (the instructions, current state and open items the rule block speaks of) are these source documents. If there is a memory index that is read automatically when a session starts, that index serves only as the entrance to the source.
+- Keep only two things in project memory (notes read and written only with the product's own tools).
+  1. Guide: the location of the source folder, the paths of the instructions and status document to read first, the check command.
+  2. Notes on running the orchestration: things that mean something only inside that product, such as how work is divided and how to use its tools.
+- Do not write the project's facts, decisions, statuses or open items in memory. If they are already there, move them to the source documents and leave only a one-line link in memory. If memory and documents disagree, follow the documents and correct the memory.
 
-## 2. 조율자가 할 일
+## 2. What the orchestrator does
 
-조율자는 문서를 직접 고치지 않는다. 대신 기록이 빠지지 않게 맡기고 확인한다.
+The orchestrator does not edit documents itself. It delegates the recording so that nothing is missed, and checks.
 
-- **기록은 맡긴다.** 사용자의 결정, 받은 회신, 확인한 결과처럼 적어야 할 사실(규칙 블록 8번 포함)이 대화에서 생기면, 사용자의 말 그대로와 출처·확인 범위를 붙여 스레드에 넘긴다. 그 주제를 맡은 스레드가 있으면 그쪽에, 없으면 기록할 스레드를 새로 연다. 스레드가 적었다고 알리기 전에는 사용자에게 「기록했다」가 아니라 「기록을 맡겼다」고 말한다.
-- **맡길 때 넘기는 것.** 정본 폴더 위치, 먼저 읽을 지침·상태 문서, 이 스레드가 고칠 문서(쓰기 범위), 상태 문서의 어느 항목을 고칠 책임이 있는지, 커밋·push 규칙, 지금 다른 스레드가 고치고 있는 문서.
-- **같은 문서를 동시에 둘 이상에 맡기지 않는다.** 겹칠 수밖에 없으면 차례로 맡긴다. 상태 문서는 여러 스레드가 고치지만 각자 자기 항목의 줄만 고치므로 동시에 맡겨도 된다(3절). 위키의 분류표도 같다: 자기가 더하거나 고칠 분류의 행만 고친다.
-- **조율자 교체에 대비한다.** 조율자가 들고 있어도 되는 것은 조율 상태(진행 중인 스레드, 사용자 답을 기다리는 것)뿐이다. 맥락이 커지기 전에 아직 맡기지 않은 기록거리를 모두 맡기고, 조율 상태는 메모리의 조율 운영 메모에 둔다. 조율 상태를 프로젝트 상태 문서에 적지 않는다(다른 AI에게 뜻이 없다). 프로젝트의 인수인계는 스레드가 상태 문서 칸을 고치는 것으로 이미 이뤄진다.
-- 사용자에게 상태를 답할 때는 정본 상태 문서를 읽고 답한다. 기억이나 요약만으로 답하지 않는다.
+- **Delegate recording.** When a fact to record comes up in the conversation, such as the user's decision, a reply received or a checked result (including rule 8 of the rule block), pass it to a thread with the user's own words, the source and how far it was checked. If a thread is responsible for that topic, send it there; if not, open a new thread to record it. Until the thread reports that it wrote it down, tell the user "I have passed it on to be recorded", not "I recorded it".
+- **What to hand over.** The location of the source folder, the instructions and status document to read first, the documents this thread will edit (its writing scope), which items of the status document it is responsible for, the commit and push rules, and documents other threads are editing now.
+- **Do not give the same document to two or more at once.** If overlap cannot be avoided, hand it out in turn. Several threads edit the status document, but each edits only the lines of its own items, so that may be handed out at the same time (section 3). The category table of the wiki is the same: edit only the rows of the categories you add or correct.
+- **Be ready for a change of orchestrator.** The only thing the orchestrator may hold is the state of the orchestration (threads in progress, what is waiting for the user's answer). Before the context grows large, hand out everything that still has to be recorded, and keep the orchestration state in the memory notes. Do not write the orchestration state in the project's status document (it means nothing to other AIs). The project's handover already happens as threads update the sections of the status document.
+- When answering the user about the state, read the source status document and answer. Do not answer from memory or a summary alone.
 
-## 3. 스레드가 할 일
+## 3. What a thread does
 
-- **시작.** 메모리 길잡이를 거쳐 지침·상태 문서를 읽는다. 문서를 고칠 스레드는 규칙 블록 1번대로 점검 명령을 돌린다.
-- **쓰기 범위.** 맡은 문서와, 맡은 변경에 영향을 받지만 다른 스레드가 고치고 있지 않은 문서를 고친다(완료 단위는 여전히 의미적 영향 범위다). 다른 스레드가 고치고 있다고 들은 문서에 영향이 있으면 고치지 않고 보고에 적는다.
-- **겹쳐 쓰지 않기.** 고치기 바로 전에 파일을 다시 읽고, 바꿀 부분만 바꾼다. 파일 전체를 기억한 내용으로 다시 쓰지 않는다. 고친 뒤 다시 읽거나 `git diff`로 내 변경만 들어갔는지, 남의 변경이 사라지지 않았는지 본다.
-- **상태 문서.** 자기가 맡은 일의 줄만 고친다: 그 일의 「지금 상태」 문장, 「열린 항목」에서 그 일의 항목 추가·삭제, 그 일에서 정해진 「계속 유효한 결정」. 칸 전체나 남의 항목을 다시 쓰지 않는다. 일을 끝내기 전에 고치는 것이 그 스레드의 인수인계다. 스레드의 경과는 커밋 메시지와 조율자에게 하는 보고로 남긴다.
-- **커밋.** 자기가 고친 경로만 올린다(`git add <경로>`). `git add -A`·`git commit -a`는 남의 반쯤 고친 파일까지 담으므로 쓰지 않는다. `.git/index.lock` 때문에 실패하면 잠시 뒤 다시 하고, 잠금 파일을 지우지 않는다. 원격이 있으면 일을 마칠 때 올리고, 거절되면 받아서(`git pull --rebase`) 다시 올린다. 충돌은 풀지 못하면 보고한다.
-- **보고.** 고친 문서, 커밋과 push 여부, 상태 문서에서 고친 줄, 쓰기 범위 밖에서 찾은 영향, 기록하지 못한 것.
+- **Start.** Read the instructions and the status document by way of the memory guide. A thread that will edit documents runs the check command as rule 1 of the rule block says.
+- **Writing scope.** Edit the documents assigned to you, and documents affected by your change that no other thread is editing (the unit of completion is still the range of meaning affected). If a document you were told another thread is editing is affected, do not edit it; put it in the report.
+- **Do not overwrite each other.** Read the file again right before editing, and change only the part to be changed. Do not rewrite a whole file from what you remember. After editing, read it again or use `git diff` to see that only your change went in and no one else's change disappeared.
+- **Status document.** Edit only the lines of your own work: the sentences about it in "Current state", adding and deleting its items in "Open items", and "Decisions still in force" settled in that work. Do not rewrite a whole section or other people's items. Updating it before finishing is that thread's handover. What the thread did stays in commit messages and the report to the orchestrator.
+- **Commit.** Stage only the paths you edited (`git add <path>`). Do not use `git add -A` or `git commit -a`, which also take in files others have half edited. If it fails because of `.git/index.lock`, try again after a moment, and do not delete the lock file. If there is a remote, push when the work is done, and if it is rejected, bring in the changes (`git pull --rebase`) and push again. Report a conflict you cannot resolve.
+- **Report.** The documents edited, whether committed and pushed, the lines edited in the status document, effects found outside the writing scope, and what could not be recorded.
 
-## 4. 공유 폴더가 느릴 때
+## 4. When the shared folder is slow
 
-공유 폴더가 네트워크 마운트처럼 파일을 처음 읽을 때마다 내려받는 곳이면, 영향 범위는 문서 지도·링크·역참조·`affected`를 따라 필요한 파일만 연다. 저장소 전체 검색은 누적 문제 복구나 개명·삭제의 옛 경로 확인처럼 꼭 필요할 때, 폴더를 좁혀서 한다.
+If the shared folder downloads files each time they are first read, like a network mount, follow the document map, links, backlinks and `affected` to find the affected range and open only the files needed. Search the whole repository only when really necessary, such as repairing accumulated problems or checking old paths after a rename or deletion, and narrow the folder.
 
-## 5. 다른 AI로 넘기고 돌아올 때
+## 5. Handing over to another AI and coming back
 
-- 넘기기 전: 메모리에만 있는 프로젝트 사실이 없는지, 모든 커밋이 원격에 올라갔는지, 상태 문서의 「다음 시작점」이 지금 맞는지 본다. 다른 AI는 메모리와 이 제품의 대화를 읽지 못한다.
-- 다른 AI가 일한 뒤 돌아왔을 때: 원격에서 받아 정본 문서를 먼저 읽는다. 메모리 길잡이·조율 운영 메모 중 문서와 어긋나는 것은 문서에 맞춰 고친다.
+- Before handing over: see that no project fact exists only in memory, that all commits are pushed to the remote, and that "Next starting point" in the status document is right now. Another AI cannot read the memory or this product's conversations.
+- When coming back after another AI worked: bring in the remote changes and read the source documents first. Correct the memory guide and orchestration notes where they disagree with the documents.

@@ -1,98 +1,102 @@
-# 웹 기록 세부 절차
+# Web records
 
-웹 기록의 도입·본문·탐색 화면·가독성·배포를 다룰 때 읽는다. 공통 원칙(사실은 문서 정본에, 소통 원칙 포함)·적용 조건·승인 범위·판본·영향 탐색·완료 기준은 [통합 지침](../SKILL.md)을 따른다. 메타데이터·점검 스크립트 규약은 [연결과 점검](metadata-and-checks.md).
+Read this when dealing with introducing web records, their text, navigation, readability and deployment. For shared principles (facts belong in source documents, communication), when to apply, scope of approval, versions, finding the impact and completion criteria follow the [main instructions](../SKILL.md). For metadata and the check script see [links and checks](metadata-and-checks.md).
 
-기록 페이지는 오래 남겨 두고 다시 찾아볼 정리(결정과 이유, 비용·숫자, 절차, 구조·계정 지도, 타임라인)를 한 장씩 보여 주는 화면이다. 독자는 대개 휴대폰으로, 만들 때의 대화를 잊은 채로 읽는다.
+Web records are records of the project: how it is going and how it is run. They are not the place for what the project produces for its readers, and such a site is not converted into web records ("What it covers" in the main instructions).
 
-## 0. 먼저 볼 것
+A record page is a screen that shows, one sheet at a time, things worth keeping and looking up again (decisions and reasons, costs and figures, procedures, maps of structures and accounts, timelines). Readers usually read it on a phone, having forgotten the conversation in which it was made.
 
-운영 지침(AGENTS.md·CLAUDE.md 등)에 기록 페이지 규칙이 있는지, 저장소에 기록 페이지 폴더(예: `site/records/`, 전용 사이트면 `site/`)와 점검 스크립트(`records-check.py`, `records-mobile-check.js` 또는 동등한 것)가 있는지 확인한다. `.pk-docs.json`에 `web` 칸이 있으면 웹 위키다. 고치는 법은 [웹 위키](web-wiki.md)를 따른다. 기록 페이지 규칙이 있으면 '페이지 추가·갱신' 또는 '커밋 때 점검'으로 간다. 기존 공용 CSS가 아래 가독성 기준 이전 것이면 그 프로젝트 안에서만 맞춘다(다른 프로젝트 사이트를 일괄로 고치지 않는다). 없으면 '처음 도입'.
+**Contents**: 0. Look first · Introducing it for the first time · Choosing the address · Two kinds of pages · Pages and lists · Text for a first-time reader · Readability on a phone · Adding or editing a page · Each time you edit a document and commit · Protection and deployment · Choosing what to record
 
-## 처음 도입할 때
+## 0. Look first
 
-1. 작업 규칙, 문서 지도, 관련 문서·데이터, Git 원격·브랜치, 기존 웹사이트·도메인·빌드·배포 설정을 살핀다.
-2. 기존 환경을 활용할 게시 위치를 먼저 제안하고, 없으면 새 안을 낸다(예: 정적 페이지를 GitHub에 push → Cloudflare Workers 자동 배포 — 선택지일 뿐 강제 아님). 서비스 설정·요금·제약은 필요한 만큼 공식 자료와 실제 설정으로 확인한다. 주소 방식은 그 도메인이 무엇을 위한 곳인지로 고른다(아래 '주소 방식 고르기').
-3. 내부 기록은 로그인으로 잠그는 안을 기본으로 제안한다. 예: `manage.<도메인>` + Cloudflare Access(Google 로그인, 허용 이메일만) + 검색 차단(`noindex` 메타 + `X-Robots-Tag` + robots.txt). 공개 여부가 애매하면 잠그고 알린다. `noindex`는 로그인 보호를 대신하지 않는다.
-4. 문서에서 첫 기록 후보 2~3개(제목·담을 내용·근거 경로·스냅샷/현황)를 고른다. 근거가 부족하면 수를 억지로 채우지 않는다.
-5. 확인 결과와 추천안을 보여 주고 사용자가 게시 위치·접근 방식·첫 기록·허용 이메일을 정하게 한다(이미 정한 목록은 다시 묻지 않는다). 계정 생성·로그인·결제·DNS·접근 허용 설정은 사용자가 직접 하고 Claude는 단계만 안내한다.
-6. 정해지면 **웹 위키로 만드는 것을 기본으로 한다**([웹 위키](web-wiki.md)의 도입). 한 번 보고 끝나는 몇 장뿐이거나 사용자가 원하면 손으로 만드는 기록 페이지로 한다: 목록 + 기록 한 장 + 공용 CSS(`records-base.css` 뼈대) + 메타데이터 + 점검 스크립트(`affected`/`check`, 휴대폰 폭 확인)를 만들고, `check`·휴대폰 폭 확인을 통과한 뒤 배포한다. 스크립트는 `scripts/`의 파일을 고치지 않고 저장소 `tools/`에 복사하고, 프로젝트 값은 `.pk-docs.json`의 `records` 칸에 적는다([연결과 점검](metadata-and-checks.md) '스크립트 사용법').
-7. 통합 지침의 '운영 지침에 연결' 절차로 실제 경로·명령·게시 범위를 프로젝트 지침 한 곳에 남긴다.
+See whether the operating instructions (AGENTS.md, CLAUDE.md and so on) have rules for record pages, and whether the repository has a folder of record pages (for example `site/records/`, or `site/` for a dedicated site) and check scripts (`records-check.py`, `records-mobile-check.js` or equivalents). If `.pk-docs.json` has a `web` section, it is a web wiki; edit it as [web wiki](web-wiki.md) says. If there are rules for record pages, go to "Adding or editing a page" or "Each time you edit a document and commit". If the existing shared CSS is older than the readability criteria below, bring it in line only inside that project (do not edit other projects' sites in bulk). If there are none, go to "Introducing it for the first time".
 
-사용자가 고르기 전에도 조사와 제안은 끝낸다. 정해진 범위 안의 통상 구현·수정·시험·후속 배포는 반복 승인을 요구하지 않는다.
+## Introducing it for the first time
 
-### 주소 방식 고르기
+1. Look at the working rules, document map, related documents and data, Git remote and branches, and the existing website, domain, build and deployment settings.
+2. First propose a place to publish that uses the existing environment, and if there is none, offer a new one (for example, push static pages to GitHub → automatic deployment with Cloudflare Workers; an option, not a must). Confirm service settings, prices and limits with official material and actual settings as far as needed. Choose the kind of address by what the domain is for ("Choosing the address" below).
+3. For internal records, propose locking them behind a login by default. Example: `manage.<domain>` + Cloudflare Access (Google login, allowed emails only) + blocking search engines (`noindex` meta + `X-Robots-Tag` + robots.txt). If it is unclear whether it may be public, lock it and say so. `noindex` does not replace login protection.
+4. Pick 2 or 3 candidates for the first records from the documents (title, content, evidence path, snapshot or current status). If the evidence is not enough, do not force the number.
+5. Show what you found and your recommendation, and let the user settle the place to publish, how it is accessed, the first records and the allowed emails (do not ask again for a list already settled). The user creates accounts, logs in, pays and sets DNS and access permissions; the AI only guides through the steps.
+6. Once settled, **make it a web wiki by default** ("Setting up" in [web wiki](web-wiki.md)). If it is only a few sheets to be read once, or the user wants it, make hand-made record pages: a list + one record + shared CSS (skeleton `records-base.css`) + metadata + check scripts (`affected`/`check`, phone width check), and deploy after passing `check` and the phone width check. Copy the scripts unedited from `scripts/` to the repository's `tools/`, and write the project's values in the `records` section of `.pk-docs.json` ("Using the scripts" in [links and checks](metadata-and-checks.md)).
+7. Leave the actual paths, commands and what is published in one place in the project instructions, following "Connecting to the project's instructions" in the main instructions.
 
-| 경우 | 주소 | 폴더 예 |
+Finish the investigation and the proposal even before the user chooses. Ordinary building, editing, testing and later deployments within the settled scope do not need repeated approval.
+
+### Choosing the address
+
+| Case | Address | Example folder |
 |---|---|---|
-| 기존 서비스·사이트에 프로젝트 운영·결정 기록을 덧붙이거나, 한 도메인에 다른 기능과 함께 둘 때 | 목록(위키면 위키 첫 화면) `/records/`, 상세 `/records/<영문-슬러그>/` | `site/records/` |
-| 도메인(또는 서브도메인) 자체가 그 프로젝트의 기록·산출물·카탈로그를 열람하려고 만든 전용 사이트일 때 | 목록 `/`, 상세 `/<영문-슬러그>/` (루트 직결) | `site/` |
+| Adding records of operation and decisions to an existing service or site, or keeping them with other functions on one domain | List (the home page, for a wiki) `/records/`, detail `/records/<slug>/` | `site/records/` |
+| The domain (or subdomain) itself is a dedicated site made for browsing that project's records, output or catalog | List `/`, detail `/<slug>/` (site root) | `site/` |
 
-- 전용 사이트에 `/records/`를 끼워 넣고 루트(`/`)를 `/records/`로 넘기는 리다이렉트 페이지만 두지 않는다. 루트의 `index.html`이 곧 목록이다.
-- 판단이 서지 않으면 두 안과 까닭을 함께 보여 주고 사용자가 고르게 한다. 이미 운영 중인 사이트는 지금 주소를 유지한다.
-- 고른 방식은 `.pk-docs.json`의 `records` 칸(`dir`·`url_prefix`)과 프로젝트 지침에 같은 값으로 적는다. 아래에서 '목록 주소'는 고른 방식의 목록(`/records/` 또는 `/`)을 말한다.
+- On a dedicated site, do not squeeze in `/records/` and leave only a redirect page from the root (`/`) to `/records/`. The `index.html` at the root is the list itself.
+- If you cannot decide, show both options with the reasons and let the user choose. A site already running keeps its current addresses.
+- Write the chosen way with the same values in the `records` section of `.pk-docs.json` (`dir`, `url_prefix`) and in the project instructions. Below, "list address" means the list of the chosen way (`/records/` or `/`).
 
-## 두 종류의 페이지
+## Two kinds of pages
 
-| 종류 | 대상 | 갱신 방식 |
+| Kind | For | How it is updated |
 |---|---|---|
-| 스냅샷 | 어느 기준일의 결정, 비용 비교, 확정 절차, 타임라인 | 기준일을 크게 표시. 근거 문서가 바뀔 때마다 고치지 않고 **결론이 바뀌거나 대기 항목이 끝났을 때만** 근거 문서를 먼저 고치고 페이지를 제자리에서 갱신. 제출·승인 당시 페이지를 남겨야 할 때만 새 슬러그로 현재판을 만들고 이전 페이지 맨 위와 목록에 "이전판 — 최신: `<목록 주소><새-슬러그>/`" |
-| 현황 | 목록, 잔액, 진행 상태 | 빌드하거나 열 때 기존 CSV·JSON·md를 읽어 자동 생성. 수치를 HTML에 손으로 중복 입력하지 않는다. 데이터의 집계 기준과 실제 반영 시점을 생성 방식에 맞게 표시한다 |
+| Snapshot | A decision, cost comparison, settled procedure or timeline as of a certain date | Show the as-of date large. Do not edit it each time the evidence document changes; **only when the conclusion changes or a pending item is finished**, first correct the evidence document and update the page in place. Only when the page as submitted or approved has to be kept, make the current version under a new slug and put "Earlier version. Latest: `<list address><new-slug>/`" at the top of the earlier page and in the list |
+| Current status | Lists, balances, progress | Generated automatically by reading existing CSV, JSON or md at build time or when opened. Do not type figures again by hand in HTML. Show the basis of aggregation and the actual time the data was taken, as fits the way it is generated |
 
-기준일과 마지막 갱신일은 다르다 — 둘 다 적고 시간대를 밝힌다(예: `2026-10-21 KST`). 과거 시점의 판단을 최신 현황처럼 바꾸지 않고, 새 기준일로 다시 정리할 때는 그 뜻을 밝힌다. 오탈자·계산 오류는 근거 문서를 먼저 바로잡고 페이지도 정정하되 기준일은 유지하고 실제 정정일을 갱신일로. 근거 문서가 판본형이면 어느 판본을 근거로 했는지 적는다.
+The as-of date and the last update date are different. Write both and state the time zone (for example `2026-10-21 KST`). Do not turn a judgment of a past point in time into the latest status, and when writing it up again with a new as-of date, say so. For typos and calculation errors, first correct the evidence document, then the page, keeping the as-of date and setting the update date to the day of the correction. If the evidence document has versions, write which version it is based on.
 
-## 페이지와 목록
+## Pages and lists
 
-- 기존 사이트의 URL·목록 경로·공용 스타일을 유지한다. 새로 도입할 때는 위 '주소 방식 고르기'로 정한 목록 주소 아래에 `<영문-슬러그>/index.html`, 그 목록 주소에 목록, 공용 CSS 하나를 둔다. 페이지 파일·공용 CSS·점검 스크립트는 경로가 곧 주소라 날짜·버전 파일명 규칙의 예외이고 이력은 Git.
-- 페이지 기본 순서: 제목 → 종류·기준일·마지막 갱신일 → 요약(핵심 숫자·결론, 바로 옆에 중요한 조건·미확인) → 도입(무엇을 왜, 범위, 전제, 정해진 것·대기 중인 것) → 본문(개념·조건 → 표·계산 → 해석) → 이렇게 정한 이유 → 참고(필요할 때만) → 맨 아래 근거 문서 경로. 짧은 페이지는 절을 합쳐도 되고 접기(`<details>`)는 선택 — 모든 페이지에 같은 절 수·구조를 강제하지 않는다. 근거에 없는 이유를 지어내지 않는다.
-- 목록에는 모든 기록의 제목·한 줄 설명·종류·기준일·갱신일을 빠짐없이, 맨 위 찾기 칸(제목·설명·`data-keywords`). 적으면 최신순, 10~15개를 넘으면 분류로 묶고 이름은 사용자와 정한다(층위를 나누는 기준은 [위키](wiki.md)의 '분류'). 공통 분류를 목록 필터·상세의 분류 링크에 연결해 같은 분류를 실제로 찾아갈 수 있게 하고, 메뉴용 주분류 하나로 의미 탐색을 제한하지 않는다.
-- 위키 방식에서는 자동 생성한 모든 문서 목록에 빠짐없이 싣고, 저장소 문서 지도에는 위키 위치와 조회 명령만 둔다. 기존 방식은 다음과 같다.
-- 저장소 문서 지도(지침 파일 `AGENTS.md`나 `CLAUDE.md`)에도 페이지 목록과 각 근거 문서를 둔다. 내부 문서 위키를 쓰는 프로젝트([위키](wiki.md))는 페이지를 하나하나 적지 않고 목록 위치와 조회 명령만 둔다 — 페이지가 늘어도 세션마다 읽는 문서가 불어나지 않는다. 가능하면 메타데이터에서 생성한다. 목록을 사실 보관용으로 쓰지 않는다.
-- 기록 상세에서 관련 기록의 연결 이유와 역참조를 보여 준다. 독자는 허용된 링크·분류·검색·근거 안내로 탐색하고, AI의 문서/웹 교차 조회는 공통 내부 관계망을 쓴다.
+- Keep the existing site's URLs, list path and shared style. For a new setup, put `<slug>/index.html` under the list address chosen above, the list at the list address, and one shared CSS. Slugs are short words in Latin letters. Page files, shared CSS and check scripts are exceptions to date and version rules for file names because the path is the address. Their history is in Git.
+- Basic order of a page: title → kind, as-of date, last update date → summary (key figures and conclusion, with important conditions and unconfirmed points right beside) → introduction (what and why, scope, premises, what is settled and what is pending) → body (concepts and conditions → tables and calculations → interpretation) → why it was decided this way → reference (only when needed) → evidence document paths at the bottom. Short pages may merge sections, and folding (`<details>`) is optional. Do not force the same number of sections or structure on every page. Do not invent reasons that are not in the evidence.
+- The list holds every record without exception, with title, one-line description, kind, as-of date and update date, and a search box at the top (title, description, `data-keywords`). If there are few, newest first; beyond 10 to 15, group by categories whose names are settled with the user (criteria for dividing levels: "Categories" in [wiki](wiki.md)). Connect shared categories to list filters and category links on detail pages so that people can really reach the same category, and do not limit browsing by meaning to one main category for the menu.
+- With the wiki, every document is in the automatically generated list, and the repository's document map has only the location of the wiki and the lookup commands. The older way is as follows.
+- The repository's document map (the instruction file `AGENTS.md` or `CLAUDE.md`) also holds the list of pages and the evidence documents of each. A project that uses the wiki of internal documents ([wiki](wiki.md)) does not list pages one by one but only the location of the list and the lookup commands, so documents read every session do not grow as pages are added. Generate it from metadata where possible. Do not use the list to keep facts.
+- On a record's detail page show why related records are linked, and backlinks. Readers browse through permitted links, categories, search and evidence guidance. An AI's lookup across documents and web uses the shared internal network of relations.
 
-### 처음 읽는 사람 기준의 본문
+### Text for a first-time reader
 
-통합 지침의 소통 원칙을 기록 페이지에 적용하는 방법이다.
+How to apply the communication principle of the main instructions to record pages.
 
-- 독자가 이 기록으로 무엇을 이해·판단해야 하는지 먼저 정한다. 도입에서 목적·범위·전제·현재 결정을 밝히고, 약어·프로젝트 고유 이름은 처음 나올 때 풀어 쓴다(예: "DSR(총부채원리금상환비율)"). 사람은 역할과 함께 적는다.
-- 상단 요약은 그것만 읽어도 뜻과 적용 조건이 통하게 쓴다 — "35% 절감"이 아니라 "연 1만 km 이하로 탈 때, 리스보다 구매가 3년 총비용 기준 35% 저렴". 요약의 숫자·결론은 본문에서 근거가 나와야 한다.
-- 대화의 질문·답은 독립된 설명으로 다시 쓴다. "앞선 비교", "사용자가 들은 견적", "질문하신 대로"처럼 대화나 아직 나오지 않은 내용에 기대지 않는다. 질문이 유용하면 누구나 던질 수 있는 질문으로 바꾼다. "위 표"는 실제로 바로 앞의 표일 때만.
-- 선행 자료가 필요하면 핵심 전제를 두세 문장으로 요약하고 제목과 링크(`<목록 주소><slug>/` 또는 저장소 경로)를 밝힌다.
-- 본문에는 지금 판단에 필요한 것만. 상세 산식·과거 비교·회신 이력은 참고 영역이나 근거 문서 링크로. 결론을 바꾸는 조건·미확인은 결론 바로 옆에 두고 접기로 숨기지 않는다. 현재와 과거 조건, 확인된 금액과 가정을 섞지 않는다.
-- **추가·보완·반영 요청은 편집이다.** 끝에 새 절을 붙이지 말고 페이지 전체를 보고 삽입·교체·통합·이동 중 고른다. 낡은 결론과 중복을 함께 정리한다("원래는 A였으나" 같은 이력 서술을 본문에 남기지 않는다 — 이력은 근거 문서와 Git).
-- **첫 방문자 관점 검토**: 만들거나 고친 뒤 위부터 끝까지 읽는다 — 설명 순서(개념·조건이 표·계산보다 먼저), 대화 의존 표현, 용어·지시어, 중복, 본문/참고 구분, 조건·미확인 위치. 걸리면 문구만 바꾸지 말고 위치를 옮기고 앞뒤를 다시 잇는다. 할 수 있으면 대화 맥락이 없는 별도 에이전트에게 페이지 파일만 주고 "처음 읽는 사람으로서 이해 안 되는 곳·전제된 내용·어색한 순서"를 짚게 한다. 요청 항목이 다 들어가도 전체가 읽기 어려우면 끝난 것이 아니다.
+- First decide what the reader has to understand or judge with this record. State the purpose, scope, premises and current decision in the introduction, and spell out abbreviations and project-specific names at first use (for example, "DSR (debt service ratio)"). Write people with their roles.
+- Write the summary at the top so that its meaning and the conditions under which it holds are clear from it alone: not "saves 35%" but "if you drive 10,000 km a year or less, buying is 35% cheaper than leasing in total cost over 3 years". Figures and conclusions in the summary must have their grounds in the body.
+- Rewrite questions and answers from the conversation as explanations that stand on their own. Do not rely on the conversation or on content not yet introduced, as in "the earlier comparison", "the quote the user received", "as you asked". If a question is useful, turn it into one anyone might ask. "The table above" only when the table really is right above.
+- If earlier material is needed, summarize the key premises in two or three sentences and give the title and link (`<list address><slug>/` or repository path).
+- In the body, only what is needed for the judgment now. Detailed formulas, past comparisons and the history of replies go to the reference part or a link to the evidence document. Keep conditions and unconfirmed points that change the conclusion right beside it, and do not hide them by folding. Do not mix current and past conditions, or confirmed amounts and assumptions.
+- **A request to add, supplement or reflect something is editing.** Do not append a new section at the end; look at the whole page and choose among inserting, replacing, merging and moving. Clean up outdated conclusions and duplicates together (do not leave history such as "it was originally A, but" in the body; history is in the evidence documents and Git).
+- **Review as a first-time visitor**: after making or editing a page, read it from top to bottom: order of explanation (concepts and conditions before tables and calculations), wording that depends on a conversation, terms and pointers, duplicates, body and reference kept apart, place of conditions and unconfirmed points. If something is wrong, do not just change the wording; move it and connect what comes before and after. If possible, give only the page file to a separate agent without the context of the conversation and have it point out, "as a first-time reader, what is not understandable, what is assumed, what order is awkward". If the whole is hard to read, it is not finished even if every requested item is in.
 
-### 휴대폰 가독성 기본값
+### Readability on a phone
 
-- 확대 없이 읽는 것이 기본. 본문·카드 본문·중요 도움말·표 본문 **18px 이상**(`1.125rem`), 보조 설명·주석·표 상세·입력 안내·폼 **16px 이상**(`1rem` — iOS 입력 확대 방지), 날짜·배지 **14px 이상**(`0.875rem`). 사용자가 정한 더 큰 크기와 브라우저 글자 설정이 우선한다.
-- 글자 크기는 rem/em만, `html { font-size: 100% }`. 본문 줄간격 1.7~1.85, 라이트·다크 모두 본문·회색 보조 글자까지 대비 4.5:1 이상.
-- 좁은 화면에서 글자를 줄이지 않는다 — 여백·배치(여러 열 → 한 열, 버튼 줄바꿈)·`overflow-wrap: anywhere`로 맞춘다. 넓은 표는 `.table-wrap` 안에서만 가로 스크롤, `pre { overflow-x: auto }`, `img { max-width: 100% }`, 표 안 날짜는 `<time>`.
-- viewport에 `user-scalable=no`·`maximum-scale` 금지, zoom·transform으로 전체 축소 금지, 핀치 줌을 막지 않는다.
-- body만 키우고 끝내지 않는다 — 카드·알림·목록·도움말·표 셀·폼·배지·각주·code의 작은 글자를 `grep -rn "font-size" <사이트>/`로 찾아 맞춘다.
-- 뼈대는 `records-base.css`(색·여백은 바꿔도 크기·단위·구조는 유지).
-- **휴대폰 폭 확인**: 페이지를 만들거나 공용 CSS를 고치면 로컬에서 띄우고(`python3 -m http.server 8000 -d <사이트 폴더>`) `node <경로>/records-mobile-check.js <주소> ...`로 360·430px × 글자 100·125% × 라이트·다크의 계산된 글자 크기·대비·가로 넘침·잘림·버튼 겹침을 값으로 본다(출력 없음 = 통과). Playwright가 없으면 설치 여부를 알리고, 당장은 스크립트의 `check()`를 devtools 기기 모드 콘솔에서 실행한다. 공용 CSS를 고쳤으면 목록·표 있는 페이지·가장 긴 페이지 등을 다시 돌린다. 크기가 다른 스크린샷만으로 판단하지 않는다.
+- Readable without zooming is the default. Body, card text, important help and table text **18px or more** (`1.125rem`); supporting explanations, notes, table details, input guidance and forms **16px or more** (`1rem`, which also prevents iOS from zooming on input); dates and badges **14px or more** (`0.875rem`). A larger size the user set and the browser's text setting come first.
+- Text sizes only in rem/em, `html { font-size: 100% }`. Body line height 1.7 to 1.85, and contrast of 4.5:1 or more for body and gray supporting text in both light and dark.
+- Do not shrink text on narrow screens. Adapt with margins, layout (several columns → one, wrapping buttons) and `overflow-wrap: anywhere`. Wide tables scroll sideways only inside `.table-wrap`; `pre { overflow-x: auto }`, `img { max-width: 100% }`, dates in tables in `<time>`.
+- No `user-scalable=no` or `maximum-scale` in the viewport, no shrinking everything with zoom or transform, and do not block pinch zoom.
+- Do not stop at enlarging the body. Find small text in cards, notices, lists, help, table cells, forms, badges, footnotes and code with `grep -rn "font-size" <site>/` and bring it in line.
+- The skeleton is `records-base.css` (change colors and margins, but keep sizes, units and structure).
+- **Phone width check**: when you make a page or edit the shared CSS, serve it locally (`python3 -m http.server 8000 -d <site folder>`) and run `node <path>/records-mobile-check.js <address> ...`, which looks at the computed text sizes, contrast, horizontal overflow, clipping and overlapping buttons by value at 360 and 430px × text 100 and 125% × light and dark (no output = passed). If there is no Playwright, tell the user it can be installed, and for now run the script's `check()` in the console of the browser's device mode. If you edited the shared CSS, run it again on the list, a page with a table, the longest page and so on. Do not judge only by screenshots of different sizes.
 
-## 페이지를 추가하거나 고칠 때
+## Adding or editing a page
 
-1. 내용이 이미 근거 문서에 다 있는지 확인한다. 없는 사실은 그 주제를 원래 다루는 문서에 먼저 적는다.
-2. 종류(스냅샷/현황)를 정하고 페이지를 만든다 — 공용 CSS, viewport 메타, `record-meta`, 위 본문 기준, 넓은 표는 `.table-wrap`, 맨 아래 근거 경로.
-3. 목록 한 줄과 저장소 문서 지도 한 줄(페이지 ↔ 근거, 위키를 쓰면 생략)을 추가한다.
-4. 첫 방문자 관점 검토 → `check`(경고도 확인) → 휴대폰 폭 확인 → 커밋·push.
-5. 배포 반영을 확인한 뒤 주소를 알린다(아래 '보호와 배포').
+1. See whether all the content is already in evidence documents. Write a missing fact first in the document that deals with that topic.
+2. Decide the kind (snapshot or current status) and make the page: shared CSS, viewport meta, `record-meta`, the criteria for the text above, `.table-wrap` for wide tables, evidence paths at the bottom.
+3. Add one line to the list and one line to the repository's document map (page ↔ evidence; skipped with the wiki).
+4. First-time visitor review → `check` (look at warnings too) → phone width check → commit and push.
+5. Give the address after confirming the deployment ("Protection and deployment" below).
 
-## 문서를 고쳐 커밋할 때마다
+## Each time you edit a document and commit
 
-문서와 페이지는 1:1이 아니므로 영향을 기억에 맡기지 않는다. 커밋 전(또는 직후 `affected HEAD~1`) `affected`를 돌리고, 뜬 페이지만 열어 판단한다 — 스냅샷은 결론 변경·대기 항목 완료 때만 통합 편집 후 전체 재검토, 현황은 생성 로직이 새 데이터를 못 담을 때만. 고쳤으면 `record-meta`의 갱신일과 목록 갱신일을 함께 바꿔 커밋한다. 페이지를 만들거나 지웠거나 근거 문서가 옮겨지면 `check`. 후보 0이어도 통합 지침의 '등록 밖 검색'으로 의미 검토를 한다.
+Documents and pages are not 1:1, so do not leave the impact to memory. Before committing (or right after, with `affected HEAD~1`) run `affected`, and open and judge only the pages that come up: for a snapshot, edit it as a whole and review it all again only when the conclusion changes or a pending item is finished; for a current status page, only when the generating logic cannot hold the new data. If you edited it, change the update date in `record-meta` and in the list together and commit. If you made or deleted a page or an evidence document moved, run `check`. Even with 0 candidates, review the meaning with the "search outside the registered scope" of the main instructions.
 
-## 보호와 배포
+## Protection and deployment
 
-- 계좌·주민·휴대폰 번호·비밀번호·API 키는 잠긴 사이트에도 넣지 않는다 — 본문, HTML 주석, 메타데이터, 브라우저로 가는 JSON, 그림, 빌드 산출물 모두. 현황은 필요한 필드만 추려 생성하고 원본 데이터 전체를 웹 폴더에 복사하지 않는다.
-- 내부 문서 원본을 정적 공개 폴더에 넣지 않는다. 게시로 지정한 문서의 본문과 허용된 필드만 변환해 내보낸다. 근거는 저장소 상대 경로로 표시한다(웹 위키에는 경로를 싣지 않고 `pk_web.py list`로 찾는다).
-- 내부 내용을 배포하기 전에 로그인 보호가 실제로 걸렸는지, 기본 배포 주소·미리보기·데이터 경로에 우회가 없는지 확인한다. 사용자 단계(계정·DNS)가 남았으면 로컬 작업을 끝내고 미배포 상태를 알린다.
-- 승인된 저장소·브랜치에 커밋·push해 기존 배포 경로를 쓴다. 다른 작업의 변경을 함께 커밋하지 않는다.
-- 빌드 때 실제 커밋 해시를 `meta.json` 같은 파일에 넣고, 배포된 해시와 실제 페이지를 확인한 뒤 완료 주소를 알린다. push 성공만으로 배포 완료라고 하지 않는다. 새 페이지의 404는 아직 반영 전일 수 있으니 해시부터 확인하고 로그인 문제로 단정하지 않는다. 지연 중이면 간격을 두고 다시 확인하고, 확인하지 못한 부분은 밝힌다.
+- Do not put account numbers, national identity numbers, phone numbers, passwords or API keys even on a locked site: not in the text, HTML comments, metadata, JSON sent to the browser, images or build output. Generate current status from only the fields needed, and do not copy whole original data into the web folder.
+- Do not put originals of internal documents in a static public folder. Convert and send out only the text of documents designated for publication and permitted fields. Show evidence as repository-relative paths (the web wiki does not carry paths; find them with `pk_web.py list`).
+- Before deploying internal content, confirm that login protection is really on and that there is no way around it through the default deployment address, previews or data paths. If steps for the user remain (accounts, DNS), finish the local work and say it is not deployed yet.
+- Commit and push to the approved repository and branch and use the existing deployment path. Do not commit changes of other work together.
+- Put the actual commit hash in a file such as `meta.json` at build time, and give the finished address after confirming the deployed hash and the actual page. Do not call it deployed just because the push succeeded. A 404 on a new page may mean it is not live yet, so check the hash first and do not conclude that it is a login problem. If it is delayed, check again at intervals, and state what you could not confirm.
 
-## 기록할 내용의 선택
+## Choosing what to record
 
-- "기록해 둬", "웹에 올려 둬" → 관련 업무 문서에 먼저 기록하고 페이지로 만든다. 사이트가 없으면 처음 도입 절차.
-- 도입된 프로젝트에서는 요청이 없어도 오래 찾아볼 결정·비용·절차·구조·타임라인을 같은 범위에서 기록하고 한 줄로 알린다. 기존 기록과 같은 주제면 통합 갱신, 독립 주제면 새 페이지. 가치나 게시 범위가 애매하면 묻는다.
-- 금방 바뀌는 진행 상태는 스냅샷으로 쌓지 않는다 — 필요하면 현황 페이지.
+- "Write this down", "put it on the web" → record it first in the related work document, then make it a page. If there is no site, the steps for introducing it for the first time.
+- In a project that has adopted it, record decisions, costs, procedures, structures and timelines people will look up for a long time within the same scope even without a request, and say so in one line. If it is the same topic as an existing record, update that as a whole; if it is an independent topic, a new page. If its value or how far to publish it is unclear, ask.
+- Do not pile up fast-changing progress as snapshots. If needed, make a current status page.

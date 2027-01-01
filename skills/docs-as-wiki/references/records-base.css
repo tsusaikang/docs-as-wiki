@@ -1,18 +1,18 @@
 :root { color-scheme: light dark; }
-html { font-size: 100%; }                 /* 브라우저 글자 설정을 그대로 따른다. px 고정 금지 */
+html { font-size: 100%; }                 /* follows the browser's text setting. Never fix it in px */
 body { margin: 0; font-size: 1.125rem; line-height: 1.75; overflow-wrap: anywhere;
        color: light-dark(#1b1b1b, #e8e8e8); background: light-dark(#ffffff, #141414); }
 .page { max-width: 46rem; margin: 0 auto; padding: 1rem clamp(1rem, 4vw, 2rem); }
-.card, .help, th, td { font-size: 1.125rem; }                                /* 본문급 ≥18px */
-.note, .hint, .detail, label, input, select, textarea, button, code, pre, figcaption { font-size: 1rem; } /* 보조 ≥16px */
-.meta, .badge, time { font-size: 0.875rem; }                                 /* 짧은 정보 ≥14px */
-.note, .hint, .meta { color: light-dark(#4a4a4a, #b8b8b8); }                 /* 회색도 대비 4.5:1 이상 */
-.table-wrap { overflow-x: auto; }                                            /* 가로 스크롤은 이 안에서만 */
-table { border-collapse: collapse; } th, td { padding: 0.5em 0.75em; text-align: left; overflow-wrap: normal; } /* 셀 안 숫자·날짜는 중간에서 끊지 않음 */
+.card, .help, th, td { font-size: 1.125rem; }                                /* body level ≥18px */
+.note, .hint, .detail, label, input, select, textarea, button, code, pre, figcaption { font-size: 1rem; } /* supporting ≥16px */
+.meta, .badge, time { font-size: 0.875rem; }                                 /* short information ≥14px */
+.note, .hint, .meta { color: light-dark(#4a4a4a, #b8b8b8); }                 /* contrast of 4.5:1 or more for gray too */
+.table-wrap { overflow-x: auto; }                                            /* scroll sideways only in here */
+table { border-collapse: collapse; } th, td { padding: 0.5em 0.75em; text-align: left; overflow-wrap: normal; } /* do not break numbers and dates inside cells */
 th, time { white-space: nowrap; }
 pre { overflow-x: auto; } img, svg { max-width: 100%; height: auto; }
 .cards { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
 .card { padding: 1rem; border: 1px solid light-dark(#d0d0d0, #3a3a3a); border-radius: 0.5rem; }
-.actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }                   /* 버튼은 줄바꿈으로 겹침 방지 */
+.actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }                   /* buttons wrap so they do not overlap */
 button, .button { padding: 0.5em 1em; border-radius: 0.4rem; border: 1px solid currentColor; background: transparent; color: inherit; }
-@media (max-width: 40rem) { .page { padding: 0.75rem; } }                   /* 좁으면 여백·배치만. font-size는 건드리지 않음 */
+@media (max-width: 40rem) { .page { padding: 0.75rem; } }                   /* when narrow, only margins and layout. Leave font-size alone */

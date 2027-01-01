@@ -1,128 +1,134 @@
-# 내부 문서 위키
+# Wiki of internal documents
 
-필요할 때 찾아 읽는 내부 문서(.md)를 위키처럼 연결하고 분류할 때 읽는다. 문서를 새로 둘지 합칠지 정할 때, 분류를 정할 때, 기존 프로젝트에 위키를 도입할 때가 여기에 든다. 공통 원칙·승인 범위·완료 기준은 [통합 지침](../SKILL.md)을, 스크립트의 세부 사용법은 [연결과 점검](metadata-and-checks.md)을 따른다.
+Read this when linking and categorizing, like a wiki, the internal documents (.md) that are looked up when needed. That includes deciding whether to start a new document or merge, deciding on categories, and introducing the wiki in an existing project. For shared principles, scope of approval and completion criteria follow the [main instructions](../SKILL.md), and for how to use the script in detail follow [links and checks](metadata-and-checks.md).
 
-세션마다 읽는 문서(지침, 지금 상태, 열린 항목)는 위키로 나누지 않는다. 지금처럼 한곳에서 읽고, 거기에는 위키 위치와 조회 명령만 적는다. 위키는 거기서 이어지는 문서들의 층이다.
+This is for documents the project works from, not for what it produces for its readers ("What it covers" in the main instructions).
 
-## 언제 위키 방식으로 두나
+Do not split documents that are read every session (instructions, current state, open items) into the wiki. They are read in one place as now, and hold only the location of the wiki and its lookup commands. The wiki is the layer of documents that follows from there.
 
-**프로젝트 하나를 한 번에 끝까지 바꾼다.** 새 주제부터 조금씩 옮기지 않는다. 새 문서와 옛 문서가 섞여 있으면 같은 규칙이 두 곳에 남고, 한쪽만 고쳐졌을 때 어느 쪽이 맞는지 알 수 없다. 지금 문서가 적다는 것은 미룰 이유가 아니다.
+**Contents**: When to use the wiki form · Structure · What should be a document and what should not · What to write at the head of a document · Categories · Order for finding and editing · Setting up in an existing project · Projects that already manage a list of document links
 
-1. **복사본에서 한다.** 원본은 승인받을 때까지 그대로 둔다. 바꾸는 동안 원본에서 진행된 일이 있으면 반영하기 전에 복사본에 합친다.
-2. **지침, 상태 문서, 인수인계, README까지 모두 읽는다.** 이런 문서에 옛 문장이 가장 많이 남는다.
-3. **주제마다 내용을 둘 자리를 하나 정하고, 다른 곳에 적힌 같은 내용은 링크로 바꾼다.** 문서를 나누는 것만으로는 어긋남이 줄지 않는다. 모든 작업에 걸리는 규칙의 자리는 세션마다 읽는 지침이다.
-4. **서로 어긋난 내용은 근거를 찾는다.** 커밋이나 완료 기록으로 어느 쪽이 맞는지 확인되면 그쪽으로 맞추고 보고에 적는다. 확인되지 않으면 고르지 않고 사용자에게 묻는다.
-5. **옛 이름과 경로를 부르는 곳을 고친다.** 도구, 코드 주석, 오류 문구, 점검 스크립트, 웹 기록의 근거 목록까지 찾는다. 고칠 수 없는 지난 기록이 부르는 옛 절 이름은 새 문서의 `aliases`에 적는다.
-6. **확인한다.** 빠진 내용, 남은 중복, 끊긴 링크, 프로젝트가 원래 갖고 있던 검사를 본다. 뺀 글 중 지난 경과는 보관 문서에 원문으로 남긴다.
-7. **사람이 보는 웹 기록을 정리된 문서에 맞춘다.** 근거 연결을 새 자리로 바꾸고 어긋나는 내용을 고친다. AI가 보는 문서와 사람이 보는 웹을 하나로 합치지는 않는다.
-8. **결과를 보이고 승인받아 한 번에 반영한다.**
+## When to use the wiki form
 
-바꾼 뒤에는 새 주제가 생기면 아래 '문서로 둘 것' 기준으로 자리를 정하고, 규칙을 바꿀 때마다 같은 내용이 다른 곳에 적혀 있지 않은지 여러 표현으로 찾는다. 옛 문장이 한 곳이라도 남으면 위키에서도 어긋난다. 사용자가 정한 규칙은 옮길 때도 뜻을 바꾸지 않는다. 뜻이 달라지면 옛 문장과 새 문장을 보여 주고 승인받는다.
+**Convert one project at once, to the end.** Do not move bit by bit starting with new topics. When new and old documents are mixed, the same rule stays in two places, and once only one is corrected, no one can tell which is right. Having few documents now is not a reason to put it off.
 
-아직 바꾸지 않은 프로젝트는 스킬을 쓰는 순간 전환을 먼저 한다([새 구조로 바꾸기](move.md)). 전환이 반영될 때까지 원본에서는 지금 방식대로 일하고, 일부만 먼저 옮기지 않는다.
+1. **Do it in a copy.** Leave the original as it is until approval. If work went on in the original during the conversion, merge it into the copy before applying.
+2. **Read everything, including the instructions, status document, handovers and README.** Old sentences survive most in these documents.
+3. **Decide on one place for the content of each topic, and turn the same content elsewhere into links.** Splitting documents alone does not reduce contradictions. The place for rules that apply to all work is the instructions read every session.
+4. **For content that contradicts, look for evidence.** If a commit or a completion record confirms which side is right, bring it in line with that side and write it in the report. If it cannot be confirmed, do not choose; ask the user.
+5. **Correct the places that use old names and paths.** Look as far as tools, code comments, error messages, check scripts and the evidence lists of web records. Write old section names used by past records that cannot be edited in `aliases` of the new document.
+6. **Check.** Look for missing content, remaining duplicates, broken links and the checks the project already had. Of the text taken out, keep past events word for word in an archive document.
+7. **Bring the web records people read in line with the organized documents.** Change evidence links to the new places and correct content that disagrees. Do not merge the documents AIs read and the web people read into one.
+8. **Show the result, get approval, and apply it at once.**
 
-## 구조
+After converting, decide the place of a new topic by "What should be a document" below, and each time a rule changes, search in several wordings whether the same content is written elsewhere. If an old sentence remains even in one place, a wiki contradicts itself too. Do not change the meaning of rules the user set when moving them. If the meaning changes, show the old and new sentences and get approval.
 
-- **문서 하나에 주제 하나.** 결정, 사양, 절차, 사건, 조사 하나가 문서 하나다. 새 사실이 생기면 "이 주제의 문서가 있나"를 `find`로 보고, 있으면 고치고 없으면 아래 기준으로 만든다.
-- **분류는 표 한 장.** 분류의 이름, 상위, 범위, 대표 문서를 `docs/categories.md`에 둔다. 분류마다 파일을 만들지 않고, 소속 문서 목록은 스크립트가 계산한다.
-- **역참조와 파일 사용처는 계산한다.** 문서에는 정방향 연결만 적는다. 증빙·데이터·그림 파일은 건드리지 않고, 누가 쓰는지는 `show <파일 경로>`로 본다.
-- **현황과 집계는 손으로 적지 않는다.** 미해결 목록이나 수치는 정본 데이터와 `status` 같은 필드에서 뽑는다.
-- **색인 파일을 만들지 않는다.** 물을 때마다 계산하므로 낡지 않고, 여러 세션이 고쳐도 충돌하지 않는다.
-- **연결은 표준 마크다운 상대 링크로 쓴다.** 스크립트를 못 돌리는 환경이나 다른 AI도 파일만 읽고 따라갈 수 있다. 이미 `` `notes/규칙.md` ``처럼 글자로만 적어 둔 경로는 고쳐 쓰지 않아도 된다. 실제 파일과 정확히 같으면 참고 연결로 읽는다. 이미 `[[ ]]`를 쓰는 프로젝트만 설정 `wikilinks`를 켠다.
+A project that is not converted yet is converted first at the moment the skill is used ([moving to the new structure](move.md)). Until the move is applied, work in the original the current way, and do not move only part of it in advance.
 
-## 문서로 둘 것과 두지 않을 것
+## Structure
 
-네 가지를 모두 만족할 때만 따로 둔다.
+- **One topic per document.** One decision, spec, procedure, event or piece of research is one document. When a new fact comes up, look with `find` whether there is a document for this topic; if there is, edit it, and if not, create one by the criteria below.
+- **Categories are one table.** Keep each category's name, parent, scope and lead document in `docs/categories.md`. Do not create a file per category; the script computes the list of members.
+- **Backlinks and uses of files are computed.** Write only forward links in documents. Leave evidence, data and image files alone, and see who uses them with `show <file path>`.
+- **Do not write current status and totals by hand.** Take lists of unsolved items and figures from source data and fields such as `status`.
+- **Do not create an index file.** It is computed each time you ask, so it never gets outdated and never conflicts when several sessions edit.
+- **Write links as standard relative Markdown links.** Environments that cannot run the script and other AIs can follow them by reading the files alone. Paths already written only as text, like `` `notes/rules.md` ``, do not have to be rewritten: if they match an actual file exactly, they are read as reference links. Turn on the `wikilinks` setting only in projects that already use `[[ ]]`.
 
-1. 코드·설정·데이터가 이미 정본인 사실이 아니다. 그런 사실은 위치만 링크하고, 문서에는 코드에 없는 이유와 조건만 적는다.
-2. 제목만으로 무엇을 다루는지 말할 수 있는 한 가지 주제다.
-3. 다른 내용과 따로 바뀌거나, 두 곳 이상에서 따로 참조한다.
-4. 이유·조건·예외 중 하나라도 있어 한 줄로 끝나지 않는다.
+## What should be a document and what should not
 
-| 이런 내용이면 | 두는 곳 |
+Keep it separate only when all four are met.
+
+1. It is not a fact whose source is already code, settings or data. For such facts only link the location, and write in the document only reasons and conditions that are not in the code.
+2. It is one topic whose title alone says what it deals with.
+3. It changes separately from other content, or is referred to separately from two or more places.
+4. It has at least one of reason, condition or exception, so one line is not enough.
+
+| If the content is | Where it goes |
 |---|---|
-| 같은 모양의 건이 반복됨(거래, 점검, 문의) | CSV·JSON의 한 행. 설정 `data`에 적으면 행마다 찾고 연결할 수 있다 |
-| 한 줄로 끝나는 결정 | 상태 문서의 「계속 유효한 결정」이나 주제 문서의 한 줄 |
-| 환경 변수, 스키마, API 형식 | 코드와 설정이 정본. 문서에는 왜 그런지만 |
-| 한쪽을 고치면 늘 다른 쪽도 고치거나, 한 작업에서 늘 함께 여는 두 문서 | 하나로 합친다 |
-| 다른 문서 없이는 이해할 수 없는 조각 | 원래 문서의 절로 되돌린다 |
-| 분류나 의존 대상이 서로 다른 절이 섞인 문서 | 나눈다 |
+| Repeated cases of the same shape (transactions, inspections, inquiries) | One row of a CSV or JSON. With `data` in the settings, each row can be found and linked |
+| A decision that fits in one line | "Decisions still in force" in the status document, or one line in a topic document |
+| Environment variables, schema, API format | The source is code and settings. The document holds only why |
+| Two documents where editing one always means editing the other, or that are always opened together in one task | Merge into one |
+| A fragment that cannot be understood without another document | Put it back as a section of the original document |
+| A document mixing sections with different categories or dependencies | Split |
 
-- 글자 수로 나누거나 합치지 않는다.
-- **개요 문서는 둔다.** 여러 문서의 관계와 전체 결론처럼 자기 질문이 있을 때만 만들고(예: 결제 구조를 왜 이렇게 잡았나), 개별 사실은 링크하고 다시 적지 않는다. 여러 주제를 편의로 묶은 요약은 만들지 않는다.
-- 여러 문서를 한꺼번에 나누거나 합치거나 옮기는 일은 통합 지침의 '승인 범위'대로 계획을 먼저 보여 준다.
+- Do not split or merge by number of characters.
+- **Keep overview documents.** Create one only when it has a question of its own, such as how several documents relate and the overall conclusion (for example, why the payment structure is the way it is), and link individual facts without writing them again. Do not create summaries that bundle several topics for convenience.
+- Before splitting, merging or moving many documents at once, show the plan first as "Scope of approval" in the main instructions says.
 
-## 문서 머리에 적는 것
+## What to write at the head of a document
 
-꼭 적는 것은 역할과 분류 둘이다. 본문이나 Git에서 알 수 있는 것(제목, 갱신일, 단순 참고 관계)은 적지 않는다.
+Only two things are required: role and categories. Do not write what the text or Git already tells (title, update date, simple references).
 
 ```yaml
 ---
-role: 결정
-categories: [결제, 외부 연동]
+role: decision
+categories: [Payments, External services]
 asof: 2026-12-31
 depends_on:
-  - ../data/fees.csv | 수수료 계산에 씀
-  - 정산-절차.md#마감 | 마감 시각을 따름
+  - ../data/fees.csv | used to calculate the fee
+  - settlement.md#closing-time | follows the closing time
 ---
 ```
 
-| 필드 | 적는 때 |
+| Field | When to write it |
 |---|---|
-| `role` | 항상. 결정, 사양, 절차, 사건, 조사, 개요 중 하나(설정 `roles`로 보탠다) |
-| `categories` | 항상. 분류표에 있는 이름만, 여러 개 가능 |
-| `asof` | 시점에 따라 달라지는 사실일 때. 내용의 기준일이지 고친 날이 아니다 |
-| `depends_on` | 대상이 바뀌면 이 문서도 틀릴 수 있을 때. `경로#절 \| 이유`. 읽을거리로 가리키는 것은 본문 링크로 충분하다 |
-| `status`, `milestone` | 미해결·대체됨처럼 모아서 볼 때 |
-| `id`, `aliases` | 파일명과 다른 ID가 필요하거나, 옛 이름·약칭으로도 찾아야 할 때. ID 기본값은 파일명이고 위키 안에서 하나뿐이어야 한다 |
-| `publish` | `true`면 [웹 위키](web-wiki.md)에 그대로 내보낸다(기본은 비공개). 비공개 문서로 가는 링크가 있는지도 검사한다 |
+| `role` | Always. One of decision, spec, procedure, event, research, overview (add more with `roles` in the settings). The Korean, Japanese and Chinese names work too: 결정, 사양, 절차, 사건, 조사, 개요 / 決定, 仕様, 手順, 出来事, 調査, 概要 / 决定, 规格, 流程, 事件, 调研, 概览 |
+| `categories` | Always. Only names in the category table, several allowed |
+| `asof` | For facts that differ by point in time. It is the as-of date of the content, not the day it was edited |
+| `depends_on` | When this document may become wrong if the target changes. `path#section \| reason`. For further reading, a link in the text is enough |
+| `status`, `milestone` | When people look at them together, such as unsolved or replaced |
+| `id`, `aliases` | When an ID different from the file name is needed, or it must also be found by an old name or abbreviation. The default ID is the file name, and it must be unique in the wiki |
+| `publish` | `true` publishes it as it is in the [web wiki](web-wiki.md) (default is private). Links to private documents are checked too |
 
-`이름: 값`, `[목록]`, `- 항목` 세 모양만 쓴다. 원문·증거·생성물에는 머리말을 넣지 않는다. 그런 파일은 참조하는 문서에서 연결한다.
+Use only three shapes: `name: value`, `[list]` and `- item`. Do not put front matter in originals, evidence or generated output. Link such files from the documents that refer to them.
 
-## 분류
+## Categories
 
 ```markdown
-| 분류 | 상위 | 범위 | 대표 문서 |
+| Category | Parent | Scope | Lead document |
 |---|---|---|---|
-| 결제 | - | 고객에게 받는 돈의 구조와 정책 | [결제 개요](결제-개요.md) |
-| 정산 | 결제 | 판매자에게 주는 돈 | |
+| Payments | - | Structure and policy of money received from customers | [Payments overview](payments-overview.md) |
+| Settlement | Payments | Money paid to sellers | |
 ```
 
-- 분류는 잘 바뀌지 않는 소속만 맡는다: 기능 영역, 기술 계층, 관련 주체. **상태나 마일스톤처럼 시간이 지나면 바뀌는 값은 분류가 아니라 필드로 둔다.**
-- 상위 분류는 쉼표로 여럿 적을 수 있다. 순환은 오류다.
-- 가장 구체적인 분류에만 넣는다. 하위 분류에 속한 문서를 그 조상 분류에도 넣으면 오류다. 그 조상 분류의 대표 문서만 예외다.
-- **층위는 문서 수가 아니라, 그 자리에 서로 다른 대상이 여럿 올 수 있는지로 정한다.** 대상은 사람, 차량, 거래처, 제품처럼 기록이 따로 쌓이는 단위다. 이 프로젝트에서 실제로 생길 만한 구분이면 지금 기록이 1건이어도 층위를 둔다. 대상이 하나인데 기록만 많으면 나누지 않는다. **대상이 여럿이어도 기록 대부분이 여러 대상에 함께 걸리면 나누지 않는다.** 기록이 대상마다 따로 생길 때만 나눈다.
-  - 예: 가족 여러 명의 병원 기록을 다룰 수 있는 프로젝트는 지금 한 사람이 한 번 간 기록뿐이어도 `병원 > 사람`으로 둔다. 한 사람만 다루는 프로젝트는 200건이어도 `병원` 하나다. 화면 테마 네 가지는 서로 다른 대상이지만, 고친 기록이 대개 네 테마에 함께 걸리면 `테마` 하나로 둔다.
-  - 생길 만한지는 프로젝트의 목적과 다루는 범위로 판단하고, 분명하지 않으면 사용자에게 묻는다. 층위만 미리 정하고, 아직 기록이 없는 대상의 분류는 만들지 않는다.
-  - 날짜나 상태로는 층위를 만들지 않는다. 그런 값은 필드로 찾는다.
-- 직접 속한 문서가 `split_hint`(기본 40)를 넘으면 경고가 나온다. 나누라는 뜻이 아니라, 위 기준으로 빠진 구분이 없는지 살펴보라는 신호다. 없으면 그대로 둔다.
-- 이 기준은 내부 문서와 사람이 보는 웹 기록의 분류에 똑같이 쓴다.
-- 새 분류는 기존 분류로 담을 수 없거나 위 기준의 층위가 빠졌을 때만 만들고 범위를 한 문장으로 적는다. 분류가 같다고 의존 관계나 같은 사건으로 보지 않는다.
+(The column names also work in Korean `분류 | 상위 | 범위 | 대표 문서`, Japanese `分類 | 上位 | 範囲 | 代表文書` and Chinese `分类 | 上级 | 范围 | 代表文档`.)
 
-## 찾고 고치는 순서
+- Categories cover only membership that rarely changes: functional area, technical layer, parties involved. **Values that change with time, such as status or milestone, are fields, not categories.**
+- Several parents can be written with commas. A cycle is an error.
+- Put a document only in the most specific category. Putting a document of a subcategory in its ancestor category as well is an error. The only exception is the lead document of that ancestor category.
+- **Decide on levels not by the number of documents, but by whether several different subjects can appear in that place.** A subject is a unit for which records pile up separately, such as a client, a product, a site or a supplier. If it is a distinction that will really come up in this project, add the level even if there is only 1 record now. If there is one subject with merely many records, do not divide. **Even with several subjects, do not divide if most records concern several subjects together.** Divide only when records arise separately for each subject.
+  - Example: a project that serves several client companies has `Client requests > company` even if there is only one request from one client now. A project for a single client has just `Client requests` even with 200 records. Four screen themes are different subjects, but if the records of changes usually concern all four together, keep one category `Themes`.
+  - Judge whether it is likely to come up by the project's purpose and scope, and ask the user if it is not clear. Settle only the levels in advance, and do not create categories for subjects that have no record yet.
+  - Do not make levels from dates or statuses. Find such values by fields.
+- When more than `split_hint` (default 40) documents belong directly to a category, a warning appears. It does not mean "divide"; it is a signal to see whether a distinction is missing by the criteria above. If none is missing, leave it.
+- Use these criteria in the same way for the categories of internal documents and of web records people read.
+- Create a new category only when existing ones cannot hold the document or a level by the criteria above is missing, and write its scope in one sentence. Do not take the same category as a dependency or the same event.
 
-1. `python3 tools/pk_wiki.py find <말>`로 문서를 찾고, `show <문서>`로 연결과 역참조를 본 뒤 필요한 문서만 연다. 문서를 하나씩 열며 헤매지 않는다.
-2. 정본 문서를 고친다. 새 문서면 분류표를 보고 분류를 고른다.
-3. `affected`로 의존하는 문서와 기록 페이지를 간접까지 찾아 실제 영향을 판단한다. 참고로만 링크한 문서와 아무도 연결하지 않은 변경 파일도 따로 나온다.
-4. `check`로 구조 오류를 고치고 함께 커밋한다.
+## Order for finding and editing
 
-파이썬을 못 쓰는 환경에서는 분류표를 읽고 `grep -rn '<말>' docs/`로 찾아 링크를 따라간다. 문서 이름으로 grep하면 역참조가 나온다. 이때 하지 못한 구조 검사는 보고에 밝힌다.
+1. Find documents with `python3 tools/pk_wiki.py find <word>`, look at links and backlinks with `show <document>`, and open only the documents needed. Do not wander by opening documents one by one.
+2. Edit the source document. For a new document, look at the category table and choose categories.
+3. Find dependent documents and record pages, including indirect ones, with `affected` and judge the real impact. Documents that only link to it as a reference and changed files no one links to are listed separately.
+4. Correct structure errors with `check` and commit together.
 
-## 기존 프로젝트에 도입하기
+Where Python cannot be used, read the category table, search with `grep -rn '<word>' docs/` and follow links. Grepping for a document's name gives its backlinks. State in the report the structure checks that could not be done then.
 
-위 '언제 위키 방식으로 두나'의 순서대로 한 번에 한다. 시작·이어받기·승인은 [새 구조로 바꾸기](move.md)를 따른다. 범위는 내부 문서와, 이미 있는 웹 기록까지다. 사용자가 바꾸지 않겠다고 한 프로젝트에는 넣지 않는다.
+## Setting up in an existing project
 
-복사본에서 `.pk-docs.json`에 `"wiki": {"docs": ["docs/"]}`를 넣고 `python3 <스킬>/scripts/pk_docs.py sync --write`로 스크립트를 넣는다. 아직 나누지 않은 문서는 '미분류'로 세고 오류로 보지 않으므로, 미분류 수로 남은 일을 볼 수 있다.
+Do it at once, in the order of "When to use the wiki form" above. For starting, taking over and approval follow [moving to the new structure](move.md). The scope is the internal documents and the web records that already exist. Do not put it into a project the user said not to convert.
 
-- 보관 폴더(`.pk-docs.json`의 `archive`)와 `exclude`는 위키에서 빠진다. `find`는 그런 문서에도 같은 말이 있으면 경로를 따로 알린다.
-- 문서 안에 도구가 만들어 넣은 연결 목록이 있으면 `generated`에 시작·끝 글을 적는다. 그대로 두면 역참조를 정방향 연결로 잘못 읽는다. 그런 구간으로 보이는 곳은 `check`가 알린다.
-- 처음 분류표는 실제 문서 제목과 프로젝트가 다루는 대상을 훑어 만들고 이름을 사용자와 정한다. 개수를 정해 두지 않고, 층위는 위 '분류'의 기준으로 정한다. 쓸 일이 분명하지 않은 분류는 미리 만들지 않는다.
-- 웹 기록 페이지(`/records/` 등)는 그대로 둔다. 설정에 `records`가 있으면 페이지의 근거도 그래프에 들어가 `affected`에 함께 나온다.
-- 지침의 문서 지도에는 위키 위치와 `find`·`affected`·`check` 명령만 적는다. 문서 목록을 옮겨 적지 않는다.
+In the copy, put `"wiki": {"docs": ["docs/"]}` in `.pk-docs.json` and add the scripts with `python3 <skill>/scripts/pk_docs.py sync --write`. Documents not divided yet are counted as uncategorized and are not errors, so the number of uncategorized documents shows what is left.
 
-## 문서 연결 목록을 이미 따로 관리하는 프로젝트
+- The archive folders (`archive` in `.pk-docs.json`) and `exclude` are left out of the wiki. If such documents hold the same word, `find` gives their paths separately.
+- If documents contain link lists a tool inserted, write their start and end text in `generated`. Left as they are, backlinks would be misread as forward links. `check` points out places that look like such blocks.
+- Make the first category table by going through the actual document titles and the subjects the project deals with, and settle the names with the user. Do not fix a number, and decide levels by the criteria in "Categories" above. Do not create in advance categories without a clear use.
+- Leave web record pages (`/records/` and so on) as they are. If the settings have `records`, the evidence of pages is also in the graph and shows up in `affected`.
+- In the document map of the instructions write only the location of the wiki and the commands `find`, `affected` and `check`. Do not copy a list of documents.
 
-문서의 역할·분류·관계를 JSON 한 파일(문서 지도, 관계 대장)에 적어 온 프로젝트는 그 파일을 옮기지 않고 읽는다. **그 파일이 계속 정본이고**, 스크립트는 읽기만 한다. 새 주제 문서도 같은 기준으로 만들되 그 파일에 등록하고, 문서 머리말에 역할·분류를 또 적지 않는다. 두 곳에 있으면 `check`가 오류로 알린다.
+## Projects that already manage a list of document links
+
+In a project that has kept the roles, categories and relations of documents in one JSON file (a document map, a ledger of relations), do not move that file; read it. **That file stays the source**, and the script only reads it. Create new topic documents by the same criteria, but register them in that file, and do not write role and categories again in the front matter. If they are in both places, `check` reports an error.
 
 ```json
 "wiki": {"docs": ["."],
@@ -130,15 +136,15 @@ depends_on:
          "data": [{"file": "web/catalog.json", "list": "records", "id": "slug", "categories": "topics",
                    "sources": "sources", "related": "related_records"}],
          "generated": [["[relations-start]: #", "[relations-end]: # (generated-relations-end)"]],
-         "history_roles": ["보관 이력", "조사 이력"]}
+         "history_roles": ["archived history", "research history"]}
 ```
 
-- `maps`가 읽는 모양: 문서는 `docs`나 `nodes` 목록(`path`, `id`, `title`, `role`, `scope`, `topics`), 관계는 문서 안의 `links`나 따로 둔 `edges`(`from`, `to`, `kind`·`type`, `why`·`reason`, `when`). 분류는 같은 파일의 `topics`나 `topics`로 지정한 파일에서 읽는다. 관계 종류는 `depends`·`depends_on`(의존), `refers`·`references`(참고), `conflicts`(어긋남)다. 다른 이름은 오류로 알린다.
-- 웹 페이지를 JSON 목록에서 만드는 사이트는 그 목록을 `data`로 읽는다. 행마다 페이지 파일이 따로 있으면 `"page": "web/pages/{id}.js"`로 위치를 적는다. `sources`는 근거(의존), `related`는 관련 페이지(참고)다.
-- `docs` 안의 .md가 목록에 없으면 오류다(목록의 `exclude`에 적은 앞부분은 뺀다). 목록이 문서 일부만 담으면 그 `maps` 항목에 `"partial": true`를 적는다. 두 번 등록한 것도 오류고, 제목이 문서와 다른 것, 빈 이유·역할·범위·분류, 목록에 없는 파일을 가리키는 웹 근거는 경고다. 이런 것까지 막던 검사를 대신하려면 `"strict": true`로 오류로 바꾼다. 제목을 일부러 다르게 적는 프로젝트는 `"titles": false`.
-- 목록의 `roles`에 없는 역할과 없는 파일을 가리키는 관계는 오류다. .md 말고도 꼭 등록할 파일이 있으면 그 `maps` 항목에 `"inventory": ["notes/*.json"]`처럼 적는다(한 폴더 안만 본다).
-- 한 파일을 여러 항목(화면)이 쓰면 `id`로 구분해 `파일#id`로 따로 보인다.
-- `history_roles`에 지난 기록의 역할 이름을 적으면 `find` 결과 뒤로 가고, `affected`의 참고 목록에는 개수만 나온다. 보관 폴더(`archive`)의 문서는 적지 않아도 그렇게 한다.
-- `find`는 목록에 등록한 데이터·코드 파일의 본문도 찾아 문서 아래에 따로 보인다. 등록하지 않은 것은 찾지 않는다.
-- 목록에 등록한 파일은 보관 문서나 데이터·코드여도 그래프에 들어간다. `exclude`에 적은 생성 문서는 본문의 연결만 읽지 않는다.
-- 쓰던 도구를 이 스크립트로 바꾸려면 먼저 복사본에서 둘을 비교한다: 기존 도구가 아는 연결이 모두 있는지, 최근 커밋 수십 개에서 기존 도구가 찾던 의존 문서가 `affected --base <커밋>~1 --head <커밋>`에 모두 나오는지. 목록에서 지도·연결 블록을 만드는 기능과 그 도구만의 검사는 이 스크립트가 대신하지 않는다.
+- Shapes `maps` reads: documents are in a `docs` or `nodes` list (`path`, `id`, `title`, `role`, `scope`, `topics`), relations in `links` inside a document or in separate `edges` (`from`, `to`, `kind` or `type`, `why` or `reason`, `when`). Categories are read from `topics` in the same file or from the file given as `topics`. Kinds of relations are `depends`, `depends_on` (dependency), `refers`, `references` (reference) and `conflicts` (conflict). Other names are reported as errors.
+- A site that builds its web pages from a JSON list has that list read as `data`. If each row has its own page file, write the location as `"page": "web/pages/{id}.js"`. `sources` is evidence (dependency), `related` is related pages (reference).
+- An .md inside `docs` that is not in the list is an error (except beginnings listed in `exclude` of the list). If the list covers only some documents, write `"partial": true` in that `maps` entry. Registering twice is also an error, and a title different from the document, an empty reason, role, scope or category, and web evidence pointing to a file not in the list are warnings. To replace a check that blocked these too, turn them into errors with `"strict": true`. For a project that writes different titles on purpose, `"titles": false`.
+- A role that is not in the list's `roles` and a relation pointing to a file that does not exist are errors. If files other than .md must be registered, write them in that `maps` entry like `"inventory": ["notes/*.json"]` (looks only inside one folder).
+- If several entries (screens) use one file, tell them apart by `id`, and they show separately as `file#id`.
+- Write the role names of past records in `history_roles`, and they go to the end of `find` results and only their number shows in the reference list of `affected`. Documents in archive folders (`archive`) are treated so without being listed.
+- `find` also searches the text of data and code files registered in the list and shows them separately below the documents. It does not search what is not registered.
+- A file registered in the list is in the graph even if it is an archive document, data or code. For generated documents in `exclude`, only the links in their text are not read.
+- To replace a tool in use with this script, first compare the two in a copy: whether all links the existing tool knows are there, and whether, over the last few dozen commits, every dependent document the existing tool found appears in `affected --base <commit>~1 --head <commit>`. This script does not replace features that build maps or link blocks from the list, or checks unique to that tool.
