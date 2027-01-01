@@ -1,0 +1,12 @@
+{
+  "name": "docs-as-wiki",
+  "description": "The docs-as-wiki skill: project documents that stay short, connected and consistent across AI sessions.",
+  "owner": { "name": "tsusaikang" },
+  "plugins": [
+    {
+      "name": "docs-as-wiki",
+      "source": "./plugins/docs-as-wiki",
+      "description": "Keeps project documents short, connected and consistent across AI sessions, and builds a web wiki from them (Korean)."
+    }
+  ]
+}
