@@ -35,7 +35,7 @@ From then on commit each finished change with a message that says what changed a
 
 ## A copy somewhere else
 
-A repository on one computer is a history, not a backup. Once it is set up, tell the user in one sentence that a private remote, such as a private GitHub repository, adds a copy and lets other computers continue the work. Create or connect a remote only when they say so, **private by default**. They sign in and give permissions themselves. Before the first push, look once more for secrets and personal information.
+A repository on one computer is a history, not a backup. Once it is set up, tell the user in one sentence that a private remote, such as a private GitHub repository, adds a copy and lets other computers continue the work. Create or connect a remote only when they say so, **private by default**. The check asks about it while there is no remote: record "later" or "no" with `pk_docs.py access repo later|none "<what the user said>"`. What goes up is the whole project folder except what `.gitignore` leaves out. After the first push run the check again, so that it is seen to be private. They sign in and give permissions themselves. Before the first push, look once more for secrets and personal information.
 
 ## When the user says no
 

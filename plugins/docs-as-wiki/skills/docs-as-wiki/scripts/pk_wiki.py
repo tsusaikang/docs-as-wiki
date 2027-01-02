@@ -32,7 +32,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path: sys.path.insert(0, HERE)
 try: from pk_lang import T
 except ImportError: raise SystemExit('✗ pk_lang.py must be in the same folder as pk_wiki.py → python3 <skill>/scripts/pk_docs.py sync --write')
-TOOL_VERSION = '3.5.0'   # docs-as-wiki skill version. pk_docs.py sync uses it to tell newer and older copies apart
+TOOL_VERSION = '3.6.0'   # docs-as-wiki skill version. pk_docs.py sync uses it to tell newer and older copies apart
 ROLES = {'en': ['decision', 'spec', 'procedure', 'event', 'research', 'overview'], 'ko': ['결정', '사양', '절차', '사건', '조사', '개요'],
          'ja': ['決定', '仕様', '手順', '出来事', '調査', '概要'], 'zh': ['决定', '规格', '流程', '事件', '调研', '概览']}
 COLUMNS = {'name': ('category', '분류', '分類', 'カテゴリ', '分类'), 'parent': ('parent', '상위', '上位', '上级'),

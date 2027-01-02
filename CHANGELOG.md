@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.6.0 (2027-01-02)
+
+- The check now says who can see your project. It looks whether the GitHub repository is private, and lists commits not pushed, files not committed, and files `.gitignore` leaves out, so you can tell whether the whole folder is really there. Without a remote, the AI asks once whether to create a private repository.
+- If your web records are on the web behind a login, the check opens them without signing in, including an inner page and the search data, and tells you if anything opens. If it cannot tell, it says so instead of reporting them as protected.
+- The AI asks where the web records should be opened (only on this device, or on the web behind a login) when that is not recorded, and asks about a public repository only until you say it is meant to be public. The answers are kept in `access` of `.pk-docs.json` (`pk_docs.py access`).
+- Nothing is made public or private without your answer. To ask GitHub whether the repository can be seen, the check sends its name to GitHub. `check --no-pull` skips all of this.
+
 ## 3.5.0 (2027-01-02)
 
 - Whether to convert is now always your decision. In earlier versions the AI was told to leave a document structure alone if it looked designed, for example because the project had its own check tools, so it often reported that it kept the existing structure without asking you. It now asks in those projects too, and tells you what the existing structure already does and what it lacks.

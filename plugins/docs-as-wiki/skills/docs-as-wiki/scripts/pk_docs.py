@@ -19,6 +19,10 @@ Python 3.6 or later, standard library only. macOS, Windows, Linux. Keep pk_lang.
                                       | web exists|later|none "WHERE, OR WHAT THE USER SAID" [--days N]]
                                       shows or records the state of the move to the new structure (internal documents and web records as a wiki).
                                       The state is in the structure section of .pk-docs.json, so every AI sees the same. Steps: references/move.md of the skill
+  python3 tools/pk_docs.py access repo public|none|later "WHAT THE USER SAID"
+  python3 tools/pk_docs.py access web local|login|public|later "WHAT THE USER SAID" [--url ADDRESS]
+                                      records who may see the repository and the web records. The check looks whether the repository on GitHub is private,
+                                      what is not pushed, and whether the web records really stay closed to someone who is not signed in
   python3 tools/pk_docs.py baseline   takes the current commit as the new baseline
   python3 tools/pk_docs.py rules [--write FILE]
                                       prints the fixed rule block or puts it into a file (replaces it if present, otherwise appends it)
@@ -57,7 +61,7 @@ except ImportError:
     raise SystemExit("✗ pk_lang.py must be in the same folder as pk_docs.py → python3 <skill>/scripts/pk_docs.py sync --write")
 
 VERSION = "2.1"           # version of the rule block
-TOOL_VERSION = "3.5.0"    # version of the scripts (docs-as-wiki skill version). sync uses it to tell newer and older copies apart
+TOOL_VERSION = "3.6.0"    # version of the scripts (docs-as-wiki skill version). sync uses it to tell newer and older copies apart
 TOOLS = ("pk_docs.py", "pk_lang.py", "records-check.py", "pk_wiki.py", "pk_web.py")   # scripts copied into the repository's tools/. Do not edit them in a project
 RECORDS_REL = "tools/records-check.py"
 WIKI_REL = "tools/pk_wiki.py"
@@ -835,6 +839,9 @@ def cmd_check(root, args):
         warns.append((T("there is a separate pre-commit hook, so the check is not connected"),
                       T("Ask the user whether to add the line shown by python3 %s install to that hook") % SCRIPT_REL))
 
+    look = not getattr(args, "no_pull", False) and not os.environ.get("CI")
+    seen, asks = access_state(root, cfg, warns) if look else ([], [])
+
     label = T("documents read every session") if cfg is not None else T("candidates for documents read every session (no settings; guessed from the instructions and the status documents they link to)")
     if pulled:
         print(T("[remote] ") + pulled)
@@ -858,6 +865,8 @@ def cmd_check(root, args):
         print(T("  Wiki: %s  (search: python3 %s find <word>)") % (wiki, WIKI_REL))
     if web:
         print(T("  Web wiki: %s  (find the source: python3 %s list)") % (web, WEB_REL))
+    for x in seen:
+        print(x)
     if warns:
         for w, todo in warns:
             print("! " + w)
@@ -865,9 +874,237 @@ def cmd_check(root, args):
         print(T("  With warnings left the check is not finished. Fix them, or tell the user what each one needs from them"))
     else:
         print(T("  No warnings"))
-    if not getattr(args, "no_pull", False) and not os.environ.get("CI"):   # --no-pull: the user said to only look
+    if look:   # --no-pull: the user said to only look
+        print_asks(asks)
         print_question(root, cfg, moved)
     return 0
+
+
+# ---------------------------------------------------------------- who can see the repository and the web records
+
+CACHES = re.compile(r"(^|/)(node_modules|\.?venv|env|__pycache__|\.DS_Store|Thumbs\.db|desktop\.ini|\.(pytest|mypy|ruff)_cache|\.cache|\.next|\.wrangler|\.turbo|\.parcel-cache|dist|build|coverage|\.idea|\.vscode|\.claude)/?$|\.(pyc|log|tmp|swp)$")
+DEPLOYS = ("wrangler.toml", "wrangler.json", "wrangler.jsonc", "vercel.json", "netlify.toml", "firebase.json", "CNAME", "_redirects", "_headers")
+LOGIN_URL = re.compile(r"cloudflareaccess\.com|accounts\.google\.|(^|[/._-])(login|log-in|signin|sign-in|sso|oauth2?|auth)([/._-]|$)", re.I)
+
+
+def github_repo(root):
+    """(remote name, "owner/name" or None when it is not on GitHub), or None without a remote. The address itself is not printed, it may hold a token"""
+    names = (git(["remote"], root, check=False) or b"").decode("utf-8", "replace").split()
+    if not names:
+        return None
+    name = "origin" if "origin" in names else names[0]
+    url = (git(["remote", "get-url", name], root, check=False) or b"").decode("utf-8", "replace").strip()
+    m = re.search(r"(?:github\.com(?::\d+)?[:/]|(?:127\.0\.0\.1|localhost):\d+/git/)([^/:\s]+)/([^/\s]+?)(?:\.git)?/?$", url)
+    return name, ("%s/%s" % m.groups() if m else None)
+
+
+def fetch(url, limit=400000):
+    """Opens an address as someone who is not signed in: (status, final address, text). Status 0: could not be opened"""
+    import urllib.error
+    import urllib.request
+
+    class Stop(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, req, fp, code, msg, headers, newurl):
+            if LOGIN_URL.search(newurl.split("?")[0]):   # sent on to a login page, which need not be opened
+                return None
+            return urllib.request.HTTPRedirectHandler.redirect_request(self, req, fp, code, msg, headers, newurl)
+    try:
+        r = urllib.request.build_opener(Stop).open(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (docs check)"}), timeout=6)
+        return r.getcode(), r.geturl(), r.read(limit).decode("utf-8", "replace")
+    except urllib.error.HTTPError as e:
+        return e.code, e.geturl() or url, ""
+    except Exception as e:
+        return 0, url, type(e).__name__
+
+
+def visibility(name):
+    """public, private or unknown, as GitHub shows it to someone who is not signed in"""
+    code, _, text = fetch((os.environ.get("PK_GITHUB_API") or "https://api.github.com") + "/repos/" + name)
+    if code == 404:
+        return "private"
+    if code == 200:
+        try:
+            return "private" if json.loads(text)["private"] else "public"
+        except Exception:
+            pass
+    return "unknown"
+
+
+def web_folder(root, cfg):
+    """The folder the web records are built in, "" when they are kept somewhere else, None when there are none"""
+    for k in ("web", "records"):
+        s = (cfg or {}).get(k)
+        if isinstance(s, dict):
+            d = s.get("out") if k == "web" else s.get("dir", "site/records")
+            d = d or "site/records"
+            if os.path.isfile(os.path.join(root, d, "index.html")):
+                return d
+    w = ((cfg or {}).get("structure") or {}).get("web") or {}
+    return "" if (cfg or {}).get("web") or w.get("state") == "exists" else None
+
+
+def pieces(text):
+    """A few longer stretches of text from a local page or data file, to recognize it on the web"""
+    body = re.sub(r"(?is)<(script|style|head)\b.*?</\1>", " ", text) if "<" in text[:200] else text
+    found = [re.sub(r"\s+", " ", x).strip() for x in re.split(r"<[^>]*>|\n", body)]
+    return sorted((x[:80] for x in found if len(x) >= 12), key=len, reverse=True)[:5]
+
+
+def web_targets(root, folder, url):
+    """Address and recognizable text of the home page, one inner page and the data files. A login on the home page alone does not protect the rest"""
+    base = url if url.endswith("/") else url + "/"
+    out = [(url, pieces(read_work(root, folder + "/index.html") or "") if folder else [])]
+    if folder:
+        inner = ""
+        for d, dirs, names in os.walk(os.path.join(root, folder)):
+            dirs.sort()
+            if "index.html" in names and os.path.relpath(d, os.path.join(root, folder)) != ".":
+                inner = os.path.relpath(d, os.path.join(root, folder)).replace(os.sep, "/") + "/"
+                break
+        for rel, f in ((inner, inner + "index.html"), ("search.js", "search.js"), ("manifest.json", "manifest.json")):
+            t = read_work(root, folder + "/" + f) if rel else None
+            if t:
+                from urllib.parse import quote
+                out.append((base + quote(rel), pieces(t)))
+    return out
+
+
+def judge_open(known, got):
+    """open: what the page holds can be read without signing in. locked: a login stands in front. gone: not there. unknown: cannot be told"""
+    code, final, text = got
+    flat = re.sub(r"\s+", " ", text)
+    if code == 200 and any(k in flat for k in known):
+        return "open"
+    if code == 401 or 300 <= code < 400 or (code == 200 and (re.search(r"type=[\"']?password", text, re.I) or LOGIN_URL.search(final.split("?")[0]))):
+        return "locked"
+    if code == 403:   # in a cloud session the network of the session itself may answer 403
+        return "unknown" if os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy") else "locked"
+    return "gone" if code == 404 else "unknown"
+
+
+def access_state(root, cfg, warns):
+    """Lines and questions on the two things people lose sight of: is the whole folder in a private repository, and is the web version behind a login"""
+    import threading
+    acc = (cfg or {}).get("access") or {}
+    waits = lambda a: a.get("state") == "later" and (a.get("until") or "") > now_iso()[:10]
+    repo, webd = acc.get("repo") or {}, acc.get("web") or {}
+    hub = github_repo(root)
+    folder = web_folder(root, cfg)
+    url = webd.get("url") or ""
+    jobs, res = {}, {}
+    if hub and hub[1]:
+        jobs["repo"] = lambda: visibility(hub[1])
+    targets = []
+    if folder is not None and webd.get("state") == "login" and re.match(r"https?://", url) and not re.match(r"https?://claude\.(ai|site)/", url):
+        targets = web_targets(root, folder, url)
+        for i, t in enumerate(targets):
+            jobs[i] = lambda t=t: judge_open(t[1], fetch(t[0]))
+    ts = [threading.Thread(target=lambda k=k, f=f: res.__setitem__(k, f()), daemon=True) for k, f in jobs.items()]
+    for t in ts:
+        t.start()
+    for t in ts:
+        t.join(20)
+    lines, asks = [], []
+    # the repository
+    if hub is None:
+        lines.append(T("[repository] ") + (T("only on this device (the user's decision: %s)") % repo.get("said") if repo.get("state") == "none" else "! " + T("no remote: the project is only on this device")))
+        if repo.get("state") != "none" and not waits(repo):
+            asks.append((T("This project folder is not on GitHub yet. Shall I create a private repository, put the whole folder there, and keep it up to date from now on? (now / later / no)"),
+                         T("Now: references/git-setup.md of the skill, \"A copy somewhere else\". Later or no: access repo later|none \"<what the user said>\"")))
+    else:
+        vis = res.get("repo", "unknown")
+        if not hub[1]:
+            what = T("? the remote is not on GitHub, so look yourself whether it is private, and say so if you could not")
+        elif vis == "public":
+            what = (T("%s is public (the user's decision: %s)") % (hub[1], repo.get("said"))) if repo.get("state") == "public" else "! " + T("%s is PUBLIC: anyone can read the whole folder and its history") % hub[1]
+            if repo.get("state") != "public" and not waits(repo):
+                asks.append((T("The GitHub repository %s is public, so anyone can read it. Is it meant to be public, or shall it be made private?") % hub[1],
+                             T("Do not change it yourself without the answer. Meant to be public: access repo public \"<what the user said>\"")))
+        elif vis == "private":
+            what = T("✓ %s is private") % hub[1]
+        else:
+            what = T("? could not see whether %s is private. Look with gh api repos/%s or on GitHub, and do not say it is private before that") % (hub[1], hub[1])
+        lines.append(T("[repository] ") + what)
+        one = lambda *a: (git(list(a), root, check=False) or b"").decode("utf-8", "replace")
+        ahead = one("log", "--branches", "--not", "--remotes", "--format=%ct").split()
+        dirty = len([x for x in one("status", "--porcelain").splitlines() if x.strip()])
+        if ahead:
+            lines.append("  " + T("not pushed yet: %d commit(s)") % len(ahead))
+            if time.time() - min(map(int, ahead)) > ACTIVE_HOURS * 3600:
+                warns.append((T("%d commit(s) are only on this device, the oldest for more than a day") % len(ahead), T("See git log --branches --not --remotes. Push as the project's rules say. Without a rule, ask the user")))
+        if dirty:
+            lines.append("  " + T("not committed yet, so not on the remote either: %d file(s)") % dirty)
+        if not ahead and not dirty:
+            lines.append("  " + T("everything committed is on the remote"))
+        skipped = [x[3:].strip('"') for x in one("-c", "core.quotepath=off", "status", "--porcelain", "--ignored").splitlines() if x.startswith("!! ")]
+        skipped = [x for x in skipped if not CACHES.search(x)]
+        if skipped:
+            lines.append("  " + T("left out by .gitignore, so not on the remote: %s%s → passwords, keys and what can be made again belong here. Tell the user if something they need is among them") % (", ".join(skipped[:6]), T(" and %d more") % (len(skipped) - 6) if len(skipped) > 6 else ""))
+        mods = [x.split("\t", 1)[1] for x in one("ls-files", "-s").splitlines() if x.startswith("160000 ")]
+        if mods and not os.path.isfile(os.path.join(root, ".gitmodules")):
+            warns.append((T("folders that are repositories of their own, so their content is not on the remote: %s") % ", ".join(mods[:4]), T("Ask the user whether they should be part of this project")))
+    # the web records
+    if folder is None:
+        return lines, asks
+    st = webd.get("state")
+    head = T("[web access] ")
+    if st == "local":
+        lines.append(head + T("only on this device (the user's decision: %s)") % webd.get("said"))
+    elif st == "public":
+        lines.append(head + T("public at %s (the user's decision: %s)") % (url, webd.get("said")))
+    elif st == "login":
+        got = [(targets[i][0], res.get(i, "unknown")) for i in range(len(targets))]
+        opened = [u for u, r in got if r == "open"]
+        if opened:
+            lines.append(head + "! " + T("decided: only after signing in. But these opened WITHOUT signing in: %s") % ", ".join(opened))
+            if os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy"):
+                lines.append("  " + T("In a cloud session the network may sign in by itself. Open the address in a private browser window or on another device before you report it"))
+            asks.append((T("The web records were decided to be seen only after signing in, but %s opens without it. Shall I put the login in front of all of it, or is it meant to be public?") % opened[0],
+                         T("Login: \"Protection and deployment\" in references/web-records.md of the skill, then run the check again. Meant to be public: access web public \"<what the user said>\" --url %s") % url))
+        elif got and got[0][1] == "locked" and all(r in ("locked", "gone") for _, r in got):
+            lines.append(head + T("✓ without signing in, %s does not open (%d address(es) tried, data files included)") % (url, len(got)))
+        elif re.match(r"https?://claude\.(ai|site)/", url):
+            lines.append(head + T("? %s is a page on claude.ai. Whether it is shared cannot be seen from outside: look at its sharing setting, and say so if you could not") % url)
+        else:
+            lines.append(head + T("? could not confirm that %s is behind a login (%s). Open it in a private browser window where nobody is signed in, and do not say it is protected before that") % (url or "?", ", ".join(r for _, r in got) or T("no address recorded")))
+    else:
+        files = (git(["ls-files"], root, check=False) or b"").decode("utf-8", "replace").splitlines()
+        hints = [f for f in files if f.rsplit("/", 1)[-1] in DEPLOYS and not f.startswith(("examples/", "node_modules/"))]
+        hints += [f for f in files if f.startswith(".github/workflows/") and re.search(r"deploy-pages|gh-pages|wrangler|vercel|netlify", read_work(root, f) or "")]
+        lines.append(head + "! " + T("it is not recorded where the web records can be opened and by whom%s") % (T(" (settings for deploying: %s)") % ", ".join(hints[:4]) if hints else ""))
+        if not waits(webd):
+            asks.append((T("Where should the web records for people be opened: only on this device, or also on the web, where only people who sign in can see them?"),
+                         T("If the project's documents already say it, do not ask; record it. This device: access web local \"<what the user said>\". Web with a login: access web login \"<what the user said>\" --url <address>, then run the check again. For anyone: access web public \"<what the user said>\" --url <address>. Later: access web later \"<what the user said>\"")))
+    return lines, asks
+
+
+def cmd_access(root, args):
+    cfg = load_config(root)
+    if cfg is None:
+        print(T("✗ there is no settings file %s. Run init first") % CONFIG)
+        return 1
+    if args.state not in {"repo": ("public", "none", "later"), "web": ("local", "login", "public", "later")}[args.what] or not (args.said or "").strip():
+        print(T("✗ Not recorded: access repo public|none|later \"<what the user said>\" or access web local|login|public|later \"<what the user said>\" [--url ADDRESS]. Only the user decides who may see the project"))
+        return 1
+    if args.what == "web" and args.state in ("login", "public") and not re.match(r"https?://[^\s?#@]+$", args.url or ""):
+        print(T("✗ Not recorded: give the address people open with --url https://..."))
+        return 1
+    d = {"state": args.state, "said": args.said, "at": now_iso()}
+    if args.url:
+        d["url"] = args.url
+    if args.state == "later":
+        d["until"] = day_after(args.days)
+    cfg.setdefault("access", {})[args.what] = d
+    save_config(root, cfg)
+    print(T("✓ Recorded in %s. Commit it together with the work") % CONFIG)
+    return 0
+
+
+def print_asks(asks):
+    if asks:
+        print("\n" + T("[ask the user: who can see it] Ask this too at the end of the reply, in the user's language. Do not ask again what you already asked in this conversation. Change nothing about who can see the project before the answer"))
+        for q, todo in asks:
+            print("\n  " + q + "\n  → " + todo)
 
 
 def print_question(root, cfg, state):
@@ -1487,6 +1724,12 @@ def main(argv=None):
     p.add_argument("--from", dest="orig", help="the original branch, when it cannot be found by itself")
     p.add_argument("--own")
     p.add_argument("--local", action="store_true")
+    p = sp.add_parser("access")
+    p.add_argument("what", choices=["repo", "web"])
+    p.add_argument("state", choices=["public", "none", "later", "local", "login"])
+    p.add_argument("said", nargs="?")
+    p.add_argument("--url")
+    p.add_argument("--days", type=int, default=LATER_DAYS)
     p = sp.add_parser("rules")
     p.add_argument("--write")
     p.add_argument("--lang", choices=pk_lang.LANGS)
@@ -1506,7 +1749,7 @@ def main(argv=None):
         return 0 if cmd == "hook" else no_git(cmd)
     fn = {"check": cmd_check, "hook": cmd_hook, "install": cmd_install, "init": cmd_init,
           "baseline": cmd_baseline, "rules": cmd_rules, "status-template": cmd_status_template,
-          "links": cmd_links, "move": cmd_move, "sync": cmd_sync}[cmd]
+          "links": cmd_links, "move": cmd_move, "access": cmd_access, "sync": cmd_sync}[cmd]
     if cmd == "hook":
         try:
             return fn(root, args) or 0

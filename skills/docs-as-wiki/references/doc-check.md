@@ -2,7 +2,7 @@
 
 Read this when asked "Use the docs-as-wiki skill in this project" (setting up) or "Check the documents with docs-as-wiki" (checking). For shared principles, scope of approval, versions and completion criteria follow the [main instructions](../SKILL.md), and for telling the roles of documents and moving content follow [managing documents](documents.md). This file covers only how to keep documents that are read every session from growing with history.
 
-**Contents**: The design · How to proceed · Preparation (A to D) · 1. Diagnosis · 2. Correcting the current files · 3. Putting in the devices · Report at the end
+**Contents**: The design · How to proceed · Preparation (A to D) · 1. Diagnosis · Who can see the project · 2. Correcting the current files · 3. Putting in the devices · Report at the end
 
 ## The design
 
@@ -66,6 +66,22 @@ If there is nothing to clean up (the diagnosis found no problem) or the project 
 5. See whether it was cleaned up before: rules against growth that a session wrote in its own words, a size check script of the project's own, an old rule block. Check with the skill's `scripts/pk_docs.py`, not the project's `tools/pk_docs.py`, and look at the versions of the repository copies (`pk_docs.py`, `pk_lang.py`, `records-check.py`, `pk_wiki.py`, `pk_web.py`) with `python3 <skill>/scripts/pk_docs.py sync`.
 6. Report in one table and three or four lines, and move on. If there is no problem, say so and edit nothing (if only the devices are missing, put in only the devices). That a project has document tools of its own is not "no problem": go through the warnings all the same, and ask what the check prints under `[ask the user]`.
 
+## Who can see the project
+
+The check looks at two things each time, because both go wrong without anyone noticing.
+
+| | What is right | What the check does |
+|---|---|---|
+| The repository | The whole project folder is in a GitHub repository that is **private**, and what is committed is pushed | Asks GitHub, without signing in, whether the repository can be seen. Lists commits not pushed, files not committed, files left out by `.gitignore`, and folders that are repositories of their own |
+| The web records | Where they are opened is the user's decision: only on this device, or on the web. **On the web, a login stands in front of all of it** | Opens the home page, an inner page and the data files without signing in, and compares what comes back with the built pages |
+
+1. **Repository.** If there is no remote, ask whether to create a private one ([managing a project with Git](git-setup.md)). If it is public, ask whether that is meant. Some are public on purpose. Changing it is the user's decision, and what was public may already have been copied, so if there were secrets in it, say that they have to be replaced. Look at the list of left-out files: secrets and what can be made again belong there, but tell the user about documents or data they would miss.
+2. **Web records.** If the instructions or documents already say where they are opened, record that with `access web` instead of asking. Record the address people really open. After recording a login, run the check again so that it is tried.
+3. **A `?` is not a pass.** When the check cannot tell, open the address in a browser window where nobody is signed in, or look at the setting of the login service (Cloudflare Access and the like). Look at the default address of the hosting service and at previews too, because they often stay open when only the main address is locked. If you could not do that, say that it is not confirmed and what the user can look at.
+4. In a cloud session the network can sign in by itself, or refuse an address by itself. Then neither "open" nor "closed" is certain. Check from another place before you say either.
+
+The decisions are kept in the `access` section of `.pk-docs.json` with the user's words: `pk_docs.py access repo public|none|later "..."`, `pk_docs.py access web local|login|public|later "..." --url <address>`.
+
 ## 2. Correcting the current files
 
 1. Keep only rules and the document map in the instruction file. Replace the current state with a link to the status document, and move long procedures used only for particular tasks to topic documents without changing the wording, leaving only when to read them.
@@ -86,6 +102,7 @@ If there is nothing to clean up (the diagnosis found no problem) or the project 
 ## Report at the end
 
 - **The question under `[ask the user]`, if the check printed one.** It comes last in the reply, with its three choices. Do not answer it for the user by reporting that the existing structure was kept.
+- Who can see the project, in two lines: the repository (private or public, what is not pushed) and the web records (this device, behind a login, or public, and whether it was really tried). What was not confirmed is said to be not confirmed.
 - Warnings that are left, and for each what the user has to decide. With warnings neither fixed nor explained, do not say that the check is finished.
 - Starting commit, working branch and its last commit, whether it was pushed. That it has not been applied to other branches yet.
 - What was handled in the preparation: committed, deleted, put in ignore rules, branches merged.
