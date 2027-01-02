@@ -20,7 +20,7 @@ Read this when the check prints a `[git]` line, or the user asks about managing 
 | A folder kept in sync by a service such as iCloud Drive, OneDrive, Dropbox or Google Drive, or a network drive | It works, but syncing the inside of `.git` from two computers can damage it. Say so, and suggest a folder outside the synced area with a remote for the second computer. The user decides |
 | A folder inside another repository | Do not create a second one inside. Show which repository it belongs to and ask whether to use that |
 
-Find out which one it is from the path, the app's guidance and the connected folders. If you cannot tell, ask the user instead of guessing.
+Find out which one it is from the path and what the app says about the folder. If you cannot tell, ask the user instead of guessing.
 
 ## Setting it up after approval
 
@@ -31,7 +31,7 @@ Find out which one it is from the path, the app's guidance and the connected fol
 5. **First commit**: add the files by path, look at `git status`, and commit the files as they are now, before changing any of them. Say in one line how many files went in and what was left out.
 6. If the user is setting this skill up, go on with [setting up and checking documents](doc-check.md) or [moving to the new structure](move.md). The first commit is the state to go back to.
 
-From then on commit each finished change with a message that says what changed and why. Follow the project's own rules for versions and pushing if it has any.
+From then on commit each finished change with a message that says what changed and why. Follow the project's own rules for versions and pushing if it has any. With a remote, see "Keeping the folder and GitHub in step" in [links and checks](metadata-and-checks.md).
 
 ## A copy somewhere else
 

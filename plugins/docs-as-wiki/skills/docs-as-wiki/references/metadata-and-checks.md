@@ -2,7 +2,7 @@
 
 Read this when finding the affected range (first section), when setting up for the first time, when repairing accumulated problems, or when changing the link and check features. For completion criteria follow the [main instructions](../SKILL.md). Below are a reusable contract and the default template. Use the wiki, index, metadata, language and build method that already exist first, and fill in only what is missing with small tools. No particular JSON structure, new framework or database is forced.
 
-**Contents**: Principles for links, backlinks and categories · Implementing shared links · Page metadata (`record-meta`) · `affected` · `check` · Using the scripts · Tests needed when building or repairing · Connecting to the project · Bringing in remote commits
+**Contents**: Principles for links, backlinks and categories · Implementing shared links · Page metadata (`record-meta`) · `affected` · `check` · Using the scripts · Tests needed when building or repairing · Connecting to the project · Keeping the folder and GitHub in step
 
 ## Principles for links, backlinks and categories
 
@@ -122,18 +122,43 @@ Check only meaningful behavior in a temporary fixture repository. Do not change 
 
 Leave the paths built, the registered and excluded scope, commands and comparison modes in one place in the project instructions, following "Connecting to the project's instructions" in the main instructions. Keep only about the built commit hash and build time in `meta.json` for confirming a deployment (no secrets or allow lists). `updated` of each page and the build time of the deployment have different roles.
 
-## Bringing in remote commits
+## Keeping the folder and GitHub in step
 
-`pk_docs.py` (the check) looks at the remote at the start and brings in new commits. The user does not have to run `git pull`. It does so only when there are no unsaved changes and it can simply move forward. It does not merge or overwrite. The commit hook does not look at the remote. To turn it off, `"pull": false` in `.pk-docs.json`; to skip it once, `check --no-pull`.
+The project folder on the user's computer is the original, and the GitHub repository is its replica. That says what belongs together, not which is updated first: pushing first and then bringing the commits into the folder is just as right. Since the work can happen in different places, what every AI has in common is the state to reach. How to reach it depends on the environment.
+
+| When | State to reach |
+|---|---|
+| **Start**, before any other work | This folder holds everything that is on GitHub |
+| **End** | Everything committed is on GitHub, and the user's project folder holds it too. If you cannot reach that folder from where you work, do not call the work complete: say in one line that it still has to go into the folder. The next AI that opens it brings it in at its start |
+
+Always:
+- If both sides changed, combine them. Do not overwrite either side, and do not force push. A replica can hold work the original does not have yet.
+- Do not commit, discard or move aside uncommitted changes that are not yours. Tell the user.
+- The project's instructions come first. If a push is a deployment or the instructions restrict it, follow them. If a server runs from the folder, bring commits in and restart at the time they say.
+- If the other side cannot be reached (no connection, the computer is off), say why and go on with the request. If it is unclear which content is right when combining, or uncommitted changes of someone else touch the files you need to edit, ask first.
+
+**At the start the check does it.** `pk_docs.py` looks at the remote and brings in new commits, so the user does not run `git pull`. It does so only when there are no unsaved changes and it can simply move forward. It does not merge or overwrite. **At the end**, commit, push and run it again: it should say `same as the remote`. The commit hook does not look at the remote.
 
 | What it says | What to do |
 |---|---|
 | New commits were brought in | Read again the documents listed after "read again" |
 | Not brought in because of uncommitted changes | See whose changes they are. If they are yours to continue, commit and then combine. If they are someone else's, leave them and try `git merge --ff-only`. Do not revert or delete them |
 | Diverged | Look at the commits on both sides and combine them the way the project instructions say. If pushing is a deployment, or commits that exist only on this device hold unapproved content, do not push but say so. If the answer to a conflict is not clear, ask |
-| The remote could not be checked, or `.git` cannot be written | Follow the points below |
+| The project is set to only look | Bring them in when and how the project instructions say |
+| The folder is on no branch | Bring in what is missing, and commit on a branch |
+| `[branches]` | Commits on a branch nobody merged are easily missed. If one is about the same work, tell the user before starting. Do not merge or delete it on your own |
+| The remote could not be checked, or `.git` cannot be written | Find your environment below |
 
-- **Codex**: the default sandbox blocks the network and keeps `.git` read-only. Request permission to run the same check command outside the sandbox. The user only has to approve.
-- **Claude with a connected folder**: that shell has no GitHub sign-in and deleting files may be blocked. Get permission to delete, and on the cloud side that reaches GitHub pack the new commits with `git bundle`, move the bundle to a Git-ignored place in the folder, and bring them in with `git fetch <bundle> <branch>:refs/remotes/<remote>/<branch>` and `git merge --ff-only`. Delete the bundle afterwards.
-- If **a session without the folder connected** pushed to the remote, the check of the AI that next opens the folder brings it in. Do not make the user do it.
-- Only when none of these ways works, say in one line what is blocked.
+`"pull"` in `.pk-docs.json`: `"look"` only says what is new and brings nothing in, for a folder a running server uses. `false` does not look at all. To skip it once, `check --no-pull`.
+
+### In each environment
+
+Find yours by what you can do here, not by which product you are. One product can run in several of these.
+
+| Environment | What is different | What to do |
+|---|---|---|
+| On the user's computer, no restrictions | Nothing | The check and `git push` work as they are |
+| On the user's computer, commands in a sandbox (the default in Codex and, where supported, Antigravity) | The network is blocked, and `.git` or folders outside the project may be read-only. The check, commits and pushes fail | Ask for permission to run **the same command** outside the sandbox, once for the check and once for commit and push. If nobody can approve, as in a scheduled run, say what could not be done |
+| A separate worktree the app made for this conversation | Often on no branch, without the files Git ignores, and removed later | Bring in what is missing, commit on a branch and push it. The work is not in the user's project folder until it is merged there. Say so, or use the app's way of handing it over |
+| A cloud container with its own clone | It disappears, and it cannot see the user's folder | Push everything before the end. Say that the project folder has not received it yet |
+| A cloud session connected to a folder on the user's computer | The folder's shell may have no sign-in to GitHub, and deleting may be blocked | If there is a skill or tool made for pushing from that folder, use it. Otherwise get permission to delete, carry the commits between the folder and a clone that reaches GitHub with `git bundle`, in a place Git ignores, and bring them in with `git fetch <bundle> <branch>:refs/remotes/<remote>/<branch>` and `git merge --ff-only`. Delete the bundle afterwards |

@@ -34,7 +34,7 @@ if HERE not in sys.path: sys.path.insert(0, HERE)
 try: import pk_lang; from pk_lang import T
 except ImportError: raise SystemExit('✗ pk_lang.py must be in the same folder as pk_web.py → python3 <skill>/scripts/pk_docs.py sync --write')
 W = LW = pk_lang.Lang()      # language of the web wiki. The same as the project's, unless web.lang names another
-TOOL_VERSION = '3.6.0'   # docs-as-wiki skill version. pk_docs.py sync uses it to tell newer and older copies apart
+TOOL_VERSION = '3.7.0'   # docs-as-wiki skill version. pk_docs.py sync uses it to tell newer and older copies apart
 
 
 def load_wiki():

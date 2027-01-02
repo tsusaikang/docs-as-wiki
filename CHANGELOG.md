@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.7.0 (2027-01-02)
+
+- The instructions no longer take one AI's environment for granted. They say what state to reach (the project folder and GitHub in step) and, separately, how to get there on your computer, in a sandbox, in a worktree the app made, and in the cloud.
+- Bringing the folder and GitHub in step now comes before any other work, and pushing and checking again is the last step. Your project folder is the original and GitHub is its replica; either may be updated first. Work done somewhere else is reported as not in your folder yet. Where a push is a deployment or your instructions restrict it, those come first. This is in the new rule block v2.2 (items 1 and 9).
+- The check now also speaks up when the folder is on no branch, as in a worktree an AI app made. It used to say nothing about the remote there, and commits made there were not counted as not pushed.
+- It names recent branches on the remote whose commits are not in your folder, so that work nobody merged is not missed. It does not merge them.
+- `"pull": "look"` in `.pk-docs.json` says what is new without bringing it in, for a folder a running server uses. With `"pull": false` the check says that it did not look.
+
 ## 3.6.0 (2027-01-02)
 
 - The check now says who can see your project. It looks whether the GitHub repository is private, and lists commits not pushed, files not committed, and files `.gitignore` leaves out, so you can tell whether the whole folder is really there. Without a remote, the AI asks once whether to create a private repository.

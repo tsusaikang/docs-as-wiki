@@ -81,7 +81,7 @@ The AI answers in the language you use. Files the skill creates (rules, status d
 - **It adds files to the repository:** a marked rule block in your AI instruction file, `.pk-docs.json`, scripts in `tools/`, and a Git pre-commit hook. Later AI sessions in that repository read the rule block and follow it. The hook prints a short report and never blocks a commit. It does not overwrite a hook you already have.
 - **It recommends Git once.** If the folder is not under Git, the AI explains why it helps and asks. Only after you approve does it check for secrets, write `.gitignore`, and create the repository and first commit. Everything stays on your computer unless you ask for a remote, which is private by default. If you say no, it writes `"git": false` in `.pk-docs.json`, does not ask again, and leaves your document structure as it is.
 - **It checks who can see the project.** Each check asks GitHub, without signing in, whether your repository is public, and opens the address you recorded for your web records to see that they stay behind the login. It reports what it finds and asks you; it never changes who can see them.
-- **It fetches from your Git remote** when a check starts, and fast-forwards only when nothing can be overwritten. To turn this off, put `"pull": false` in `.pk-docs.json`.
+- **It fetches from your Git remote** when a check starts, and fast-forwards only when nothing can be overwritten. To only be told what is new, put `"pull": "look"` in `.pk-docs.json`; `"pull": false` turns it off.
 - **It writes down new facts.** If the AI confirms something new about the project while answering you, it records it. To prevent that, say `Just look, don't change anything.`
 
 ## Privacy

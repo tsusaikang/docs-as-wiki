@@ -17,7 +17,7 @@ Three things hold this design in the project. Sessions do not make up their own.
 
 | Device | Content | How to create it |
 |---|---|---|
-| Rule block | "Rules for writing documents (docs-as-wiki rules v2.1)", put word for word into the instruction file (the script sets the version) | `python3 tools/pk_docs.py rules --write <instruction file>` |
+| Rule block | "Rules for writing documents (docs-as-wiki rules v2.2)", put word for word into the instruction file (the script sets the version) | `python3 tools/pk_docs.py rules --write <instruction file>` |
 | Status document sections | Current state / Open items / Next starting point / Decisions still in force / Where to look | `python3 tools/pk_docs.py status-template` |
 | Check script and hook | `tools/pk_docs.py` with `tools/pk_lang.py`, settings `.pk-docs.json`, pre-commit hook | Copy both from the skill's `scripts/`, then `init`, `install` |
 
@@ -46,7 +46,7 @@ Start the cleanup when nothing is left unpushed and all branches have the same c
 5. Working branches another AI made for this cleanup are not included.
 
 **C. Work on a working branch**
-1. Create a branch from the default branch with the name of the AI doing the work (for example `docs-check-claude`). If the name exists, stop and ask. Write the starting commit in the report.
+1. Create a branch from the default branch with the name of the AI doing the work (for example `docs-check-codex`, `docs-check-claude`). If the name exists, stop and ask. Write the starting commit in the report.
 2. Tell the user with emphasis: until the result is applied, it is best not to work on the default branch or other branches where possible. If they change meanwhile, merging gets complicated and moved records may come back.
 3. When the work is done, push only the working branch and do not apply it to other branches.
 
@@ -77,8 +77,8 @@ The check looks at two things each time, because both go wrong without anyone no
 
 1. **Repository.** If there is no remote, ask whether to create a private one ([managing a project with Git](git-setup.md)). If it is public, ask whether that is meant. Some are public on purpose. Changing it is the user's decision, and what was public may already have been copied, so if there were secrets in it, say that they have to be replaced. Look at the list of left-out files: secrets and what can be made again belong there, but tell the user about documents or data they would miss.
 2. **Web records.** If the instructions or documents already say where they are opened, record that with `access web` instead of asking. Record the address people really open. After recording a login, run the check again so that it is tried.
-3. **A `?` is not a pass.** When the check cannot tell, open the address in a browser window where nobody is signed in, or look at the setting of the login service (Cloudflare Access and the like). Look at the default address of the hosting service and at previews too, because they often stay open when only the main address is locked. If you could not do that, say that it is not confirmed and what the user can look at.
-4. In a cloud session the network can sign in by itself, or refuse an address by itself. Then neither "open" nor "closed" is certain. Check from another place before you say either.
+3. **A `?` is not a pass.** When the check cannot tell, open the address in a browser window where nobody is signed in (if you have no browser, ask the user to look), or look at the setting of the login service (Cloudflare Access and the like). Look at the default address of the hosting service and at previews too, because they often stay open when only the main address is locked. If you could not do that, say that it is not confirmed and what the user can look at.
+4. Where you work, the network can sign in by itself (some cloud environments) or refuse an address by itself (a sandbox). Then neither "open" nor "closed" is certain. Check from another place before you say either.
 
 The decisions are kept in the `access` section of `.pk-docs.json` with the user's words: `pk_docs.py access repo public|none|later "..."`, `pk_docs.py access web local|login|public|later "..." --url <address>`.
 

@@ -14,7 +14,7 @@ import json
 import os
 import re
 
-TOOL_VERSION = "3.6.0"    # docs-as-wiki skill version
+TOOL_VERSION = "3.7.0"    # docs-as-wiki skill version
 LANGS = ("en", "ko", "ja", "zh")
 LANG_TAG = {"en": "en", "ko": "ko", "ja": "ja", "zh": "zh-Hans"}   # for the lang attribute of HTML
 NAMES = {"english": "en", "korean": "ko", "japanese": "ja", "chinese": "zh", "kr": "ko", "jp": "ja", "cn": "zh",
@@ -124,12 +124,15 @@ BLOCK_RE = re.compile(
 RULES = {}
 STATUS = {}
 
-RULES["en"] = """<!-- docs-as-wiki rules v2.1 start: do not edit this block. To change it, replace the whole block with a newer version -->
-## Rules for writing documents (docs-as-wiki rules v2.1)
+RULES["en"] = """<!-- docs-as-wiki rules v2.2 start: do not edit this block. To change it, replace the whole block with a newer version -->
+## Rules for writing documents (docs-as-wiki rules v2.2)
 Documents read every session (these instructions, the current state, open items) hold only what the work at hand needs.
 Past events, details of finished work and long procedures for particular tasks go in archive documents. Here, write only where they are.
 Check command: `python3 tools/pk_docs.py` (without python3, run the same file with `py -3` or `python`)
-1. At the start, run the check command to see which documents to read, their sizes and where the archive is. If there are warnings, fix those parts before starting the work.
+1. At the start, before anything else, run the check command. If this folder and the remote (GitHub) differ, bring them in step first. If both sides changed, combine them without overwriting,
+   and do not commit or discard uncommitted changes that are not yours; tell the user.
+   If the other side cannot be reached, say why and go on. If it is unclear which content is right when combining, or those changes touch files you need to edit, ask first.
+   Then see which documents to read, their sizes and where the archive is. If there are warnings, fix those parts before starting the work.
 2. Before writing in a document that is read every session, decide what kind of content it is.
    - Something already written has changed → correct that sentence. Do not leave the old text and add to it.
    - Something newly settled (a decision, a criterion, an open item) → write it in the one place for that topic, and put only links in other documents.
@@ -148,15 +151,21 @@ Check command: `python3 tools/pk_docs.py` (without python3, run the same file wi
    record it in the source document and in the documents and web records it affects, and say so in one line. Add the source and how far it was checked,
    and do not write something you did not check yourself as if you had. Only follow-up actions that go outside, such as replies, applications and payments, need separate instructions.
    If the user said "only look" or "do not change anything", or the content seems to have been sent by mistake, do not record it.
-<!-- docs-as-wiki rules v2.1 end -->
+9. At the end, push the commits to the remote and run the check command to see that both are the same. The user's project folder is the original and the remote is its replica; either may be updated first.
+   If you worked somewhere else and the work is not in that folder yet, do not call it complete: say that it still has to go into the folder, and why.
+   If a push is a deployment or the instructions restrict it, follow the instructions. Do not force push.
+<!-- docs-as-wiki rules v2.2 end -->
 """
 
-RULES["ko"] = """<!-- docs-as-wiki 규칙 v2.1 시작: 이 블록은 고쳐 쓰지 않는다. 바꿀 때는 새 판으로 통째로 바꾼다 -->
-## 문서 쓰기 규칙 (docs-as-wiki 규칙 v2.1)
+RULES["ko"] = """<!-- docs-as-wiki 규칙 v2.2 시작: 이 블록은 고쳐 쓰지 않는다. 바꿀 때는 새 판으로 통째로 바꾼다 -->
+## 문서 쓰기 규칙 (docs-as-wiki 규칙 v2.2)
 세션마다 읽는 문서(이 지침, 지금 상태, 열린 항목)에는 지금 하는 일에 필요한 것만 둔다.
 지난 경과, 끝난 일의 상세, 특정 작업의 긴 절차는 보관 문서에 두고 여기에는 위치만 적는다.
 점검 명령: `python3 tools/pk_docs.py` (python3가 없으면 `py -3` 또는 `python`으로 같은 파일을 돌린다)
-1. 시작할 때 점검 명령을 돌려 읽을 문서와 크기, 보관 위치를 본다. 경고가 있으면 일을 시작하기 전에 그 부분부터 고친다.
+1. 시작할 때 다른 일보다 먼저 점검 명령을 돌린다. 이 폴더와 원격(GitHub)이 다르면 맞춘 뒤 시작한다. 양쪽이 바뀌었으면 덮어쓰지 않고 합치고,
+   내 것이 아닌 커밋 안 된 변경은 커밋하거나 버리지 않고 알린다. 연결할 수 없어 못 맞추면 까닭을 알리고 진행한다.
+   합칠 때 어느 쪽이 맞는지 분명하지 않거나 그 변경이 고칠 파일과 겹치면 먼저 묻는다.
+   이어서 읽을 문서와 크기, 보관 위치를 본다. 경고가 있으면 일을 시작하기 전에 그 부분부터 고친다.
 2. 세션마다 읽는 문서에 적기 전에 그 내용이 무엇인지 가른다.
    - 이미 적힌 내용이 바뀐 것 → 그 문장을 고친다. 옛 내용을 두고 덧붙이지 않는다.
    - 새로 정해진 것(결정, 기준, 열린 항목) → 그 주제의 자리 한 곳에 적고, 다른 문서에는 링크만 둔다.
@@ -175,15 +184,21 @@ RULES["ko"] = """<!-- docs-as-wiki 규칙 v2.1 시작: 이 블록은 고쳐 쓰�
    정본과 영향을 받는 문서·웹 기록에 적고 한 줄로 알린다. 출처와 확인 범위를 붙이고, 직접 확인하지 않은 것을
    확인한 것처럼 쓰지 않는다. 답장·신청·결제처럼 바깥으로 나가는 후속 행동만 따로 지시를 받는다.
    「조회만」「고치지 마」라고 했거나 잘못 온 내용으로 보이면 적지 않는다.
-<!-- docs-as-wiki 규칙 v2.1 끝 -->
+9. 끝낼 때 커밋을 원격에 올리고 점검 명령으로 양쪽이 같은지 확인한다. 사용자의 프로젝트 폴더가 정본이고 원격은 그 복제본이며, 어느 쪽에 먼저 반영해도 된다.
+   다른 곳에서 일해 그 폴더에 아직 들어가지 않았으면 완료라고 하지 않고, 폴더 반영이 남았다고 까닭과 함께 알린다.
+   push가 배포이거나 지침이 제한하면 그 지침을 따른다. 강제 push하지 않는다.
+<!-- docs-as-wiki 규칙 v2.2 끝 -->
 """
 
-RULES["ja"] = """<!-- docs-as-wiki rules v2.1 start: このブロックは書き換えない。変えるときは新しい版でまるごと置き換える -->
-## 文書を書くときの規則（docs-as-wiki rules v2.1）
+RULES["ja"] = """<!-- docs-as-wiki rules v2.2 start: このブロックは書き換えない。変えるときは新しい版でまるごと置き換える -->
+## 文書を書くときの規則（docs-as-wiki rules v2.2）
 セッションごとに読む文書（この指示、現在の状態、未完了の項目）には、いまの作業に必要なことだけを置く。
 過去の経緯、終わった作業の詳細、特定の作業の長い手順は保管文書に置き、ここには場所だけを書く。
 点検コマンド: `python3 tools/pk_docs.py`（python3 がなければ `py -3` または `python` で同じファイルを実行する）
-1. 始めるときに点検コマンドを実行し、読む文書とその大きさ、保管場所を確認する。警告があれば、作業を始める前にその部分から直す。
+1. 始めるときは、ほかの作業より先に点検コマンドを実行する。このフォルダとリモート（GitHub）が異なれば、そろえてから始める。両方が変わっていれば上書きせずに統合し、
+   自分のものでない未コミットの変更は、コミットも破棄もせずに知らせる。接続できずにそろえられない場合は、理由を知らせて進める。
+   統合するときにどちらが正しいか明らかでない場合や、その変更が直すファイルと重なる場合は、先に尋ねる。
+   続いて、読む文書とその大きさ、保管場所を確認する。警告があれば、作業を始める前にその部分から直す。
 2. セッションごとに読む文書に書く前に、その内容が何なのかを見分ける。
    - すでに書かれている内容が変わった → その文を直す。古い内容を残したまま書き足さない。
    - 新しく決まったこと（決定、基準、未完了の項目）→ その主題の置き場所一か所に書き、ほかの文書にはリンクだけを置く。
@@ -202,15 +217,21 @@ RULES["ja"] = """<!-- docs-as-wiki rules v2.1 start: このブロックは書き
    正本と、影響を受ける文書・ウェブ記録に書き、一行で知らせる。出典と確認した範囲を添え、自分で確認していないことを
    確認したように書かない。返信・申請・支払いのように外部へ出ていく後続の行動だけは、別に指示を受ける。
    「調べるだけ」「直さないで」と言われた場合や、誤って送られた内容に見える場合は書かない。
-<!-- docs-as-wiki rules v2.1 end -->
+9. 終えるときはコミットをリモートに push し、点検コマンドで両方が同じであることを確認する。ユーザーのプロジェクトフォルダが正本で、リモートはその複製であり、どちらに先に反映してもよい。
+   別の場所で作業し、まだそのフォルダに入っていなければ、完了とは言わず、フォルダへの反映が残っていることを理由とともに知らせる。
+   push がデプロイになる場合や、指示が制限している場合は、その指示に従う。強制 push はしない。
+<!-- docs-as-wiki rules v2.2 end -->
 """
 
-RULES["zh"] = """<!-- docs-as-wiki rules v2.1 start: 不要改写本区块。需要更改时，用新版本整体替换 -->
-## 文档编写规则（docs-as-wiki rules v2.1）
+RULES["zh"] = """<!-- docs-as-wiki rules v2.2 start: 不要改写本区块。需要更改时，用新版本整体替换 -->
+## 文档编写规则（docs-as-wiki rules v2.2）
 每次会话都要读的文档（本说明、当前状态、未完成事项）只放当前工作所需的内容。
 过去的经过、已完成工作的细节、特定任务的长流程放在归档文档中，这里只写它们的位置。
 检查命令：`python3 tools/pk_docs.py`（没有 python3 时，用 `py -3` 或 `python` 运行同一文件）
-1. 开始时运行检查命令，查看要读的文档、大小和归档位置。如有警告，先修正那些部分再开始工作。
+1. 开始时，先于其他任何工作运行检查命令。如果本文件夹与远程（GitHub）不同，先使两边一致再开始。两边都有变化时，不要覆盖，而要合并；
+   不是自己的未提交改动，不要提交也不要丢弃，要告知用户。因无法连接而不能一致时，说明原因后继续。
+   合并时不清楚哪一边正确，或那些改动与要修改的文件重叠时，先询问用户。
+   然后查看要读的文档、大小和归档位置。如有警告，先修正那些部分再开始工作。
 2. 在每次会话都要读的文档中写入之前，先分清内容属于哪一类。
    - 已写的内容发生了变化 → 修改那句话。不要保留旧内容再往后追加。
    - 新确定的内容（决定、标准、未完成事项）→ 写在该主题唯一的位置，其他文档只放链接。
@@ -229,7 +250,10 @@ RULES["zh"] = """<!-- docs-as-wiki rules v2.1 start: 不要改写本区块。需
    就写入正本以及受影响的文档和网页记录，并用一句话告知。附上来源和确认范围，不要把自己没有直接确认的内容
    写成已确认。只有回复、申请、付款这类对外的后续行动需要另行得到指示。
    如果用户说了“只查一下”“不要改”，或者内容看起来是误发的，就不要写入。
-<!-- docs-as-wiki rules v2.1 end -->
+9. 结束时把提交推送到远程，并用检查命令确认两边一致。用户的项目文件夹是正本，远程是它的副本，先更新哪一边都可以。
+   如果在别处工作，内容尚未进入该文件夹，不要说已完成，而要说明还需写入该文件夹及原因。
+   如果推送就是部署，或说明中有限制，按说明执行。不要强制推送。
+<!-- docs-as-wiki rules v2.2 end -->
 """
 
 STATUS["en"] = """# <topic>: current state
@@ -356,7 +380,7 @@ CATALOG["ko"] = {
     "? could not see whether %s is private. Look with gh api repos/%s or on GitHub, and do not say it is private before that": "? %s 가 비공개인지 보지 못했다. gh api repos/%s 나 GitHub 화면에서 보고, 그 전에는 비공개라고 하지 않는다",
     "not pushed yet: %d commit(s)": "아직 push하지 않은 커밋 %d개",
     "%d commit(s) are only on this device, the oldest for more than a day": "커밋 %d개가 이 기기에만 있고, 가장 오래된 것은 하루가 넘었다",
-    "See git log --branches --not --remotes. Push as the project's rules say. Without a rule, ask the user": "git log --branches --not --remotes 로 본다. 프로젝트의 push 규칙대로 올리고, 규칙이 없으면 사용자에게 묻는다",
+    "See git log HEAD --branches --not --remotes. Push as the project's rules say. Without a rule, ask the user": "git log HEAD --branches --not --remotes 로 본다. 프로젝트의 push 규칙대로 올리고, 규칙이 없으면 사용자에게 묻는다",
     "not committed yet, so not on the remote either: %d file(s)": "아직 커밋하지 않아 원격에도 없는 파일 %d개",
     "everything committed is on the remote": "커밋된 것은 모두 원격에 있고, 커밋하지 않은 변경도 없다",
     "left out by .gitignore, so not on the remote: %s%s → passwords, keys and what can be made again belong here. Tell the user if something they need is among them": ".gitignore로 빠져 원격에 없는 것: %s%s → 비밀번호·키와 다시 만들 수 있는 것은 빠지는 것이 맞다. 사용자에게 필요한 것이 섞여 있으면 알린다",
@@ -435,7 +459,16 @@ CATALOG["ko"] = {
     "no answer within %d seconds": "%d초 안에 답이 없음",
     "branch %s follows no particular remote, so new commits could not be looked for": "브랜치 %s 가 어느 원격을 따르는지 정해지지 않아 새 커밋이 있는지 보지 못했다",
     "There are several remotes. Find out which one applies and run git branch --set-upstream-to=<remote>/%s": "원격이 여럿이다. 어느 것인지 확인해 git branch --set-upstream-to=<원격>/%s",
-    "Do not ask the user to pull. If permission to run the command can be granted, get it and run again. Otherwise bring the commits in by another route that reaches GitHub, and tell the user in one line only when that fails too": "사용자에게 pull 을 부탁하지 않는다. 명령 실행 허용을 받을 수 있으면 받아 다시 돌리고, 안 되면 GitHub에 닿는 다른 길로 받은 뒤에도 안 될 때만 한 줄로 알린다",
+    "Do not ask the user to pull. If a sandbox blocks the network or .git, ask for permission to run this same command outside it. If there is no sign-in to GitHub here, use the way this environment has for that (a push skill, another session). Only when that fails too, tell the user in one line that the folder may not be up to date, and go on": "사용자에게 pull 을 부탁하지 않는다. 샌드박스가 네트워크나 .git 을 막으면 같은 명령을 샌드박스 밖에서 돌릴 허락을 요청한다. 여기에 GitHub 로그인이 없으면 이 환경에 마련된 방법(push 스킬, 다른 세션)을 쓴다. 그래도 안 될 때만 이 폴더가 최신이 아닐 수 있다고 사용자에게 한 줄로 알리고 진행한다",
+    "not looked at (\"pull\": false in .pk-docs.json), so it is unknown whether this folder is up to date": "보지 않았다(.pk-docs.json 의 \"pull\": false). 이 폴더가 최신인지 모른다",
+    "%s has %d new commit(s). They were not brought in, because this project is set to only look (\"pull\": \"look\")": "%s 에 새 커밋이 %d개 있다. 이 프로젝트는 보기만 하게 정해져(\"pull\": \"look\") 받지 않았다",
+    "Bring them in before starting, at the time and in the way the project instructions say (for example around a running server). If they say nothing, ask the user. git merge --ff-only %s": "일을 시작하기 전에 프로젝트 지침이 정한 때와 방법으로 받는다(도는 서버가 있는 경우 등). 지침에 없으면 사용자에게 묻는다. git merge --ff-only %s",
+    "this folder is on no branch (a separate working copy, for example) and lacks %d commit(s) of %s": "이 폴더는 브랜치에 있지 않고(따로 만든 작업 사본 등) 아직 받지 않은 커밋이 %d개 있다: %s",
+    "Before starting, bring them in: git merge %s (without uncommitted changes). Commit on a branch, so that the work is not lost when this copy is removed": "시작하기 전에 받는다: git merge %s (커밋하지 않은 변경이 없을 때). 이 사본이 지워져도 작업이 남게 브랜치를 만들어 커밋한다",
+    "on no branch, and has everything in %s. Commit on a branch, so that the work is not lost when this copy is removed": "브랜치에 있지 않다. %s 의 내용은 모두 있다. 이 사본이 지워져도 작업이 남게 브랜치를 만들어 커밋한다",
+    "[branches] on the remote with commits that are not here: ": "[브랜치] 원격에만 있는 커밋이 담긴 브랜치: ",
+    "%s (%d, last %s)": "%s (%d개, 마지막 %s)",
+    "  → if one of them is about the same work, tell the user before starting. Do not merge or delete them on your own": "  → 지금 할 일과 관련된 것이 있으면 시작하기 전에 사용자에게 알린다. 마음대로 합치거나 지우지 않는다",
     "in this environment .git cannot be written to or deleted from, so new remote commits were not brought in (it is unknown whether this folder is up to date)": "이 환경에서는 .git 에 쓰거나 지울 수 없어 원격의 새 커밋을 받지 못했다(이 폴더가 최신인지 모른다)",
     "branch not on the remote yet (%s)": "원격에 아직 없는 브랜치(%s)",
     "unknown reason": "까닭 모름",
@@ -902,6 +935,7 @@ CATALOG["ko"] = {
 }
 
 CATALOG["ja"] = {
+    "[branches] on the remote with commits that are not here: ": "[ブランチ] リモートにだけあるコミットを含むブランチ: ",
     "inventory: no file matches \"{0}\"": "inventory: \"{0}\" に合うファイルがない",
     "inventory \"{0}\": {1} file(s) that no document mentions: {2}. Add each to the document that explains its part, or leave it out with \"!pattern\"": "inventory \"{0}\": どの文書にも書かれていないファイル {1} 件: {2}。その部分を説明する文書に書くか、\"!パターン\" で外す",
     "the user said to convert later → do not ask before %s. Work in the current structure. If the user brings it up, start then": "ユーザーが後で変換すると言った → %s より前には尋ねない。いまの構造で作業し、ユーザーから話が出たらそのとき始める",
@@ -1112,6 +1146,7 @@ CATALOG["ja"] = {
 }
 
 CATALOG["zh"] = {
+    "[branches] on the remote with commits that are not here: ": "[分支] 含有仅存在于远程的提交的分支: ",
     "inventory: no file matches \"{0}\"": "inventory：没有文件匹配 \"{0}\"",
     "inventory \"{0}\": {1} file(s) that no document mentions: {2}. Add each to the document that explains its part, or leave it out with \"!pattern\"": "inventory \"{0}\"：{1} 个文件没有任何文档提到：{2}。请写入说明该部分的文档，或用 \"!模式\" 排除",
     "the user said to convert later → do not ask before %s. Work in the current structure. If the user brings it up, start then": "用户说以后再转换 → %s 之前不要询问。在现有结构中工作，用户主动提起时再开始",

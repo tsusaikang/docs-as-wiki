@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""docs-as-wiki document check (pk_docs.py), rules v2.1
+"""docs-as-wiki document check (pk_docs.py), rules v2.2
 
 Copied into each project repository as tools/pk_docs.py. Do not edit it in a project
 (a newer version replaces the whole file from scripts/pk_docs.py of the docs-as-wiki skill).
@@ -9,7 +9,7 @@ Python 3.6 or later, standard library only. macOS, Windows, Linux. Keep pk_lang.
   python3 tools/pk_docs.py            at the start and before a commit: size, growth and warnings of the documents read every session
                                       First looks at the remote and brings in new commits only when that is safe (replaces git pull).
                                       With unsaved changes or diverged branches it brings in nothing and says so. check --no-pull skips it,
-                                      "pull": false in .pk-docs.json turns it off for good
+                                      "pull": "look" in .pk-docs.json only says what is new, "pull": false does not look
   python3 tools/pk_docs.py hook       called by the commit hook: growth, dated headings and duplicates in this commit (staged)
   python3 tools/pk_docs.py install    installs the commit hook in this repository on this device (never overwrites an existing hook)
   python3 tools/pk_docs.py init --read FILE... --status FILE... --archive FOLDER/... [--lang en|ko|ja|zh]
@@ -60,8 +60,8 @@ try:
 except ImportError:
     raise SystemExit("✗ pk_lang.py must be in the same folder as pk_docs.py → python3 <skill>/scripts/pk_docs.py sync --write")
 
-VERSION = "2.1"           # version of the rule block
-TOOL_VERSION = "3.6.0"    # version of the scripts (docs-as-wiki skill version). sync uses it to tell newer and older copies apart
+VERSION = "2.2"           # version of the rule block
+TOOL_VERSION = "3.7.0"    # version of the scripts (docs-as-wiki skill version). sync uses it to tell newer and older copies apart
 TOOLS = ("pk_docs.py", "pk_lang.py", "records-check.py", "pk_wiki.py", "pk_web.py")   # scripts copied into the repository's tools/. Do not edit them in a project
 RECORDS_REL = "tools/records-check.py"
 WIKI_REL = "tools/pk_wiki.py"
@@ -319,6 +319,75 @@ def can_lock(gitdir):
         return False
 
 
+NO_REACH = "Do not ask the user to pull. If a sandbox blocks the network or .git, ask for permission to run this same command outside it. If there is no sign-in to GitHub here, use the way this environment has for that (a push skill, another session). Only when that fails too, tell the user in one line that the folder may not be up to date, and go on"
+NO_LOCK = "in this environment .git cannot be written to or deleted from, so new remote commits were not brought in (it is unknown whether this folder is up to date)"
+
+
+def net_env(one):
+    """Environment for git commands that use the network: never waits for a password"""
+    env = dict(os.environ, GIT_TERMINAL_PROMPT="0", GCM_INTERACTIVE="never", LC_ALL="C")
+    ssh = env.get("GIT_SSH_COMMAND") or one(["config", "core.sshCommand"]) or ("" if env.get("GIT_SSH") else "ssh")
+    if ssh.split(" ")[0] == "ssh":
+        env["GIT_SSH_COMMAND"] = ssh + " -o BatchMode=yes -o ConnectTimeout=10"
+    return env
+
+
+def unreached(err):
+    last = re.sub(r"//[^/@\s]+@", "//", (err.strip().splitlines() or [T("unknown reason")])[0])
+    return T("the remote could not be checked (it is unknown whether this folder is up to date): ") + short(last, 90)
+
+
+def main_ref(one, remote):
+    """The default branch of the remote, as refs/remotes/<remote>/<branch>"""
+    head = one(["symbolic-ref", "-q", "refs/remotes/%s/HEAD" % remote])
+    return next((r for r in [head] + ["refs/remotes/%s/%s" % (remote, n) for n in ("main", "master")] if r and one(["rev-parse", "-q", "--verify", r])), None)
+
+
+def look_detached(root, one):
+    """A folder that is on no branch, such as a worktree an AI app made. Looks at the remote and says how far behind it is, without moving anything"""
+    names = one(["remote"]).split()
+    remote = "origin" if "origin" in names else names[0]
+    if not all(can_lock(os.path.join(root, one(["rev-parse", x]))) for x in ("--git-dir", "--git-common-dir")):
+        return None, [(T(NO_LOCK), T(NO_REACH))], []
+    code, err = run_quiet(["fetch", "-q", "--no-recurse-submodules", remote, "+refs/heads/*:refs/remotes/%s/*" % remote], root, net_env(one), 60)
+    if code:
+        return None, [(unreached(err), T(NO_REACH))], []
+    up = main_ref(one, remote)
+    if not up:
+        return None, [], []
+    name = up[len("refs/remotes/"):]
+    ahead, behind = (int(x) for x in one(["rev-list", "--left-right", "--count", "HEAD...%s" % up]).split())
+    if behind:
+        return None, [(T("this folder is on no branch (a separate working copy, for example) and lacks %d commit(s) of %s") % (behind, name),
+                       T("Before starting, bring them in: git merge %s (without uncommitted changes). Commit on a branch, so that the work is not lost when this copy is removed") % name)], []
+    return T("on no branch, and has everything in %s. Commit on a branch, so that the work is not lost when this copy is removed") % name, [], []
+
+
+def open_branches(root, cfg):
+    """Branches on the remotes changed in the last 30 days whose commits are not in this folder's present state. Uses what the fetch brought, so only names that are still there are shown"""
+    one = lambda a: (git(a, root, check=False) or b"").decode("utf-8", "replace").strip()
+    if cfg.get("pull") is False or os.environ.get("CI") or not has_head(root) or one(["rev-parse", "--is-shallow-repository"]) == "true":
+        return []
+    env, out = net_env(one), []
+    here = one(["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"]) if one(["symbolic-ref", "-q", "HEAD"]) else ""
+    for r in one(["remote"]).split()[:3]:
+        try:
+            p = subprocess.run(["git", "ls-remote", "--heads", r], cwd=root, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=30)
+        except subprocess.TimeoutExpired:
+            continue
+        heads = [l.split("\trefs/heads/", 1) for l in p.stdout.decode("utf-8", "replace").splitlines() if "\trefs/heads/" in l]
+        heads = [(h, b) for h, b in heads if "%s/%s" % (r, b) != (here or (main_ref(one, r) or "")[len("refs/remotes/"):]) and not b.startswith(BRANCH)]
+        if any(git(["cat-file", "-e", h], root, check=False) is None for h, b in heads):
+            if run_quiet(["fetch", "-q", "--no-recurse-submodules", r, "+refs/heads/*:refs/remotes/%s/*" % r], root, env, 60)[0]:
+                continue
+        for h, b in heads:
+            n = one(["rev-list", "--count", h, "--not", "HEAD"])
+            when = one(["log", "-1", "--format=%ct", h])
+            if n.isdigit() and int(n) and when.isdigit() and time.time() - int(when) < 30 * 86400:
+                out.append((int(when), "%s/%s" % (r, b), int(n)))
+    return [(b, n, time.strftime("%Y-%m-%d", time.localtime(w))) for w, b, n in sorted(out, reverse=True)]
+
+
 def pull_safely(root):
     """Brings in new remote commits only when safe. Returns (one-line summary, warnings, changed files)."""
     one = lambda a: (git(a, root, check=False) or b"").decode("utf-8", "replace").strip()
@@ -327,8 +396,12 @@ def pull_safely(root):
     except ValueError:
         cfg = {}
     branch = one(["symbolic-ref", "--short", "-q", "HEAD"])
-    if cfg.get("pull") is False or os.environ.get("CI") or not branch or not has_head(root):
+    if os.environ.get("CI") or not has_head(root) or not one(["remote"]):
         return None, [], []
+    if cfg.get("pull") is False:
+        return T("not looked at (\"pull\": false in .pk-docs.json), so it is unknown whether this folder is up to date"), [], []
+    if not branch:
+        return look_detached(root, one)
     remote, ref = one(["config", "branch.%s.remote" % branch]), one(["config", "branch.%s.merge" % branch])
     known = bool(remote and ref)
     if not known:
@@ -341,21 +414,17 @@ def pull_safely(root):
         remote, ref = names[0], "refs/heads/" + branch
     if remote == "." or not ref.startswith("refs/heads/"):
         return None, [], []
-    fail = T("Do not ask the user to pull. If permission to run the command can be granted, get it and run again. Otherwise bring the commits in by another route that reaches GitHub, and tell the user in one line only when that fails too")
+    fail = T(NO_REACH)
     gitdir = one(["rev-parse", "--absolute-git-dir"])
     if not can_lock(gitdir):
-        return None, [(T("in this environment .git cannot be written to or deleted from, so new remote commits were not brought in (it is unknown whether this folder is up to date)"), fail)], []
-    env = dict(os.environ, GIT_TERMINAL_PROMPT="0", GCM_INTERACTIVE="never", LC_ALL="C")
-    ssh = env.get("GIT_SSH_COMMAND") or one(["config", "core.sshCommand"]) or ("" if env.get("GIT_SSH") else "ssh")
-    if ssh.split(" ")[0] == "ssh":
-        env["GIT_SSH_COMMAND"] = ssh + " -o BatchMode=yes -o ConnectTimeout=10"
+        return None, [(T(NO_LOCK), fail)], []
+    env = net_env(one)
     up = "refs/remotes/%s/%s" % (remote, ref[len("refs/heads/"):])
     code, err = run_quiet(["fetch", "-q", "--no-recurse-submodules", remote, "+%s:%s" % (ref, up)], root, env, 60)
     if code:
         if "couldn't find remote ref" in err:
             return T("branch not on the remote yet (%s)") % branch, [], []
-        last = re.sub(r"//[^/@\s]+@", "//", (err.strip().splitlines() or [T("unknown reason")])[0])
-        return None, [(T("the remote could not be checked (it is unknown whether this folder is up to date): ") + short(last, 90), fail)], []
+        return None, [(unreached(err), fail)], []
     ahead, behind = (int(x) for x in one(["rev-list", "--left-right", "--count", "HEAD...%s" % up]).split())
     name = up[len("refs/remotes/"):]
     if not behind:
@@ -363,6 +432,9 @@ def pull_safely(root):
     if ahead:
         return None, [(T("diverged from %s: %d only on the remote, %d only here. Nothing was brought in") % (name, behind, ahead),
                        T("Look at the commits on both sides and combine them the way the project instructions say (if they say nothing, git merge %s). Resolve conflicts by content and ask the user when you cannot decide. Do not force push") % name)], []
+    if cfg.get("pull") == "look":
+        return None, [(T("%s has %d new commit(s). They were not brought in, because this project is set to only look (\"pull\": \"look\")") % (name, behind),
+                       T("Bring them in before starting, at the time and in the way the project instructions say (for example around a running server). If they say nothing, ask the user. git merge --ff-only %s") % name)], []
     dirty = one(["status", "--porcelain", "--untracked-files=no"]).splitlines()
     busy = [x for x in ("MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-merge", "rebase-apply") if os.path.exists(os.path.join(gitdir, x))]
     if dirty or busy:
@@ -842,12 +914,17 @@ def cmd_check(root, args):
     look = not getattr(args, "no_pull", False) and not os.environ.get("CI")
     seen, asks = access_state(root, cfg, warns) if look else ([], [])
 
+    others = open_branches(root, cfg or {}) if look and not any(todo == T(NO_REACH) for _, todo in warns) else []
+
     label = T("documents read every session") if cfg is not None else T("candidates for documents read every session (no settings; guessed from the instructions and the status documents they link to)")
     if pulled:
         print(T("[remote] ") + pulled)
         again = [f for f in fresh if f in files or os.path.basename(f) in GUIDES]
         if again:
             print(T("  → read again the documents that just changed: ") + ", ".join(again))
+    if others:
+        print(T("[branches] on the remote with commits that are not here: ") + ", ".join(T("%s (%d, last %s)") % o for o in others[:5]) + (T(" and %d more") % (len(others) - 5) if len(others) > 5 else ""))
+        print(T("  → if one of them is about the same work, tell the user before starting. Do not merge or delete them on your own"))
     print(T("[structure] ") + ("! " if moved in ("none", "stale", "active", "web", "own") else "") + "\n  ".join(move_lines))
     print(T("[docs check] %s: %d, %s characters") % (label, len(rows), fmt(total)))
     for n, rel, note in sorted(rows, key=lambda r: -r[0]):
@@ -882,7 +959,7 @@ def cmd_check(root, args):
 
 # ---------------------------------------------------------------- who can see the repository and the web records
 
-CACHES = re.compile(r"(^|/)(node_modules|\.?venv|env|__pycache__|\.DS_Store|Thumbs\.db|desktop\.ini|\.(pytest|mypy|ruff)_cache|\.cache|\.next|\.wrangler|\.turbo|\.parcel-cache|dist|build|coverage|\.idea|\.vscode|\.claude)/?$|\.(pyc|log|tmp|swp)$")
+CACHES = re.compile(r"(^|/)(node_modules|\.?venv|env|__pycache__|\.DS_Store|Thumbs\.db|desktop\.ini|\.(pytest|mypy|ruff)_cache|\.cache|\.next|\.wrangler|\.turbo|\.parcel-cache|dist|build|coverage|\.idea|\.vscode|\.claude|\.codex|\.agents?|\.gemini|\.antigravity)/?$|\.(pyc|log|tmp|swp)$")
 DEPLOYS = ("wrangler.toml", "wrangler.json", "wrangler.jsonc", "vercel.json", "netlify.toml", "firebase.json", "CNAME", "_redirects", "_headers")
 LOGIN_URL = re.compile(r"cloudflareaccess\.com|accounts\.google\.|(^|[/._-])(login|log-in|signin|sign-in|sso|oauth2?|auth)([/._-]|$)", re.I)
 
@@ -1026,12 +1103,12 @@ def access_state(root, cfg, warns):
             what = T("? could not see whether %s is private. Look with gh api repos/%s or on GitHub, and do not say it is private before that") % (hub[1], hub[1])
         lines.append(T("[repository] ") + what)
         one = lambda *a: (git(list(a), root, check=False) or b"").decode("utf-8", "replace")
-        ahead = one("log", "--branches", "--not", "--remotes", "--format=%ct").split()
+        ahead = one("log", "HEAD", "--branches", "--not", "--remotes", "--format=%ct").split()
         dirty = len([x for x in one("status", "--porcelain").splitlines() if x.strip()])
         if ahead:
             lines.append("  " + T("not pushed yet: %d commit(s)") % len(ahead))
             if time.time() - min(map(int, ahead)) > ACTIVE_HOURS * 3600:
-                warns.append((T("%d commit(s) are only on this device, the oldest for more than a day") % len(ahead), T("See git log --branches --not --remotes. Push as the project's rules say. Without a rule, ask the user")))
+                warns.append((T("%d commit(s) are only on this device, the oldest for more than a day") % len(ahead), T("See git log HEAD --branches --not --remotes. Push as the project's rules say. Without a rule, ask the user")))
         if dirty:
             lines.append("  " + T("not committed yet, so not on the remote either: %d file(s)") % dirty)
         if not ahead and not dirty:
