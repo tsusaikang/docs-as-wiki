@@ -14,7 +14,7 @@ import json
 import os
 import re
 
-TOOL_VERSION = "3.3.0"    # docs-as-wiki skill version
+TOOL_VERSION = "3.4.0"    # docs-as-wiki skill version
 LANGS = ("en", "ko", "ja", "zh")
 LANG_TAG = {"en": "en", "ko": "ko", "ja": "ja", "zh": "zh-Hans"}   # for the lang attribute of HTML
 NAMES = {"english": "en", "korean": "ko", "japanese": "ja", "chinese": "zh", "kr": "ko", "jp": "ja", "cn": "zh",
@@ -350,7 +350,12 @@ CATALOG["ko"] = {
     " → do the original request first, then ask the user once whether to convert. Before they approve, do not start, not even in a copy. Steps: references/move.md of the docs-as-wiki skill": " → 원래 요청을 먼저 하고, 그다음 바꿀지 사용자에게 한 번 묻는다. 승인 전에는 사본에서도 시작하지 않는다. 절차: docs-as-wiki 스킬의 references/move.md",
     "the move has stopped (%s)": "전환이 멈춰 있다(%s)",
     " → the user approved this move. Take it over in a copy of that branch and finish it: move start --by <me>": " → 사용자가 승인한 전환이다. 그 브랜치의 사본에서 이어받아 마친다: move start --by <나>",
-    "✗ Not started: the project is in use (%s). Whatever is converted in the copy, the original changes meanwhile. Start when the work has stopped. Only if the user, knowing this, says to do it now, add --now. If the commits are only those you made in this conversation, name them with --mine <commit>...": "✗ 시작하지 않았다: 작업 중인 프로젝트다(%s). 사본에서 바꿔도 그 사이 원본이 바뀐다. 작업이 멈춘 뒤에 시작한다. 사용자가 이 상태를 알고도 지금 하자고 할 때만 --now 를 붙인다. 이 대화에서 내가 만든 커밋뿐이면 --mine <커밋>... 으로 알려 준다",
+    "✗ Not started: the project is in use (%s). Whatever is converted in the copy, the original changes meanwhile. Start when the work has stopped. Only if the user, knowing this, says to do it now, add --now. If the commits are only those you made in this conversation, name them with --mine <commit>... If the work that made the commits is confirmed to be finished, say who confirmed it and how: --finished \"<who, how>\"": "✗ 시작하지 않았다: 작업 중인 프로젝트다(%s). 사본에서 바꿔도 그 사이 원본이 바뀐다. 작업이 멈춘 뒤에 시작한다. 사용자가 이 상태를 알고도 지금 하자고 할 때만 --now 를 붙인다. 이 대화에서 내가 만든 커밋뿐이면 --mine <커밋>... 으로 알려 준다. 그 커밋을 만든 작업이 끝난 것을 확인했으면 누가 어떻게 확인했는지 적는다: --finished \"<누가, 어떻게>\"",
+    "the project has no web records for people yet, and the user has not decided on them → do the original request first, then ask the user once whether to make them, with the choices make / later / no. Until then say that only the internal documents are converted. Make: references/web-wiki.md. Later: move web later \"<what the user said>\" [--days N]. No: move web none \"<what the user said>\". They are kept somewhere this check does not see: move web exists \"<where>\"": "사람이 보는 웹 기록이 아직 없고, 만들지도 정해지지 않았다 → 원래 요청을 먼저 하고, 그다음 만들지 사용자에게 한 번 묻는다(만들기 / 나중에 / 안 만듦). 그 전에는 내부 문서만 바뀌었다고 말한다. 만들기: references/web-wiki.md. 나중에: move web later \"<사용자가 한 말>\" [--days N]. 안 만듦: move web none \"<사용자가 한 말>\". 이 점검이 못 보는 곳에 이미 있으면: move web exists \"<어디>\"",
+    "the web records for people are still to come (%s, ask again on %s). Say that only the internal documents are converted": "사람이 보는 웹 기록은 아직이다(%s, %s에 다시 묻는다). 내부 문서만 바뀌었다고 말한다",
+    "There are no web records for people yet. Put that in the same question: make them too / later / no, and record the answer with move web": "사람이 보는 웹 기록도 아직 없다. 같은 질문에서 함께 만들지 묻는다(함께 만들기 / 나중에 / 안 만듦). 답은 move web 으로 적는다",
+    "The project has no web records for people, and the user's decision is not recorded → ask (make / later / no), then build them or record it: move web later|none \"<what the user said>\"": "사람이 보는 웹 기록이 없고 사용자의 결정도 적혀 있지 않다 → 묻고(만들기 / 나중에 / 안 만듦), 만들거나 적는다: move web later|none \"<사용자가 한 말>\"",
+    "✗ Write which and why: move web exists|later|none \"<where, or what the user said>\"": "✗ 무엇인지와 까닭을 적는다: move web exists|later|none \"<어디, 또는 사용자가 한 말>\"",
     "Commit it on the original branch, so that other AIs and devices do not ask again either": "다른 AI와 기기도 다시 묻지 않도록 원래 브랜치에 커밋한다",
     "Commit, and if the user has approved, merge into the original branch. If the original changed again meanwhile (move changes, or the push was refused), carry that over first. It is finished only once merged": "커밋하고, 사용자가 승인했으면 원래 브랜치에 합친다. 그 사이 원본이 또 바뀌었으면(move changes 로 보이거나 push가 거절되면) 그것부터 옮긴다. 합쳐져야 끝난다",
     "! The remote could not be reached. Look for new commits there by another route before applying": "! 원격에 닿지 못했다. 반영하기 전에 다른 길로 새 커밋이 있는지 본다",
@@ -493,6 +498,7 @@ CATALOG["ko"] = {
     "missing file": "없는 파일",
     "only on this device, not in Git": "이 기기에만 있고 Git에 없음",
     "missing anchor": "없는 앵커",
+    "[link check] %d file(s) left out by links.exclude": "[링크 점검] links.exclude 로 뺀 파일 %d개",
     "[link check] %d md file(s), no broken links": "[링크 점검] md %d개, 끊긴 링크 없음",
     "[link check] %d md file(s), %d broken link(s) (%s)": "[링크 점검] md %d개, 끊긴 링크 %d개 (%s)",
     "  … %d more file(s). To see them line by line: links --all [path]": "  … 파일 %d개 더. 한 줄씩 보려면 links --all [경로]",
@@ -757,10 +763,20 @@ CATALOG["ko"] = {
     "△ source changed  {0}  {1}: {2}": "△ 원문이 바뀜  {0}  {1} — {2}",
     "△ no summary  {0}  {1}: {2}": "△ 요약 없음  {0}  {1} — {2}",
     "{0} summaries · source changed {1} · documents to fold that have no summary {2}": "요약 {0}개 · 원문이 바뀐 것 {1}개 · 접어 둘 문서인데 요약이 없는 것 {2}개",
+    "△ basis changed  {0}: {1}": "△ 근거가 바뀜  {0} — {1}",
+    "△ basis never compared  {0}": "△ 근거와 맞춰 본 적 없음  {0}",
+    "△ not on the web and not decided  {0}": "△ 웹에 없고 정하지도 않음  {0}",
+    "{0}: \"{1}\" is no longer a published text with depends_on. Delete the entry": "{0}: \"{1}\" 는 이제 depends_on을 적어 게시하는 글이 아니다. 항목을 지운다",
+    "{0}: what it is based on changed after the text was last compared: {1}. Correct the text if needed, then run `pk_web.py summaries --ok {0}`": "{0}: 글을 맞춰 본 뒤에 근거가 바뀌었다 — {1}. 고칠 것이 있으면 고치고 `pk_web.py summaries --ok {0}`",
+    "the web records for people have not caught up with the internal documents in %d place(s): %s": "사람이 보는 웹 기록이 내부 문서를 따라가지 못한 곳이 %d곳 있다: %s",
+    "the web records for people have not caught up with this commit: %s": "사람이 보는 웹 기록이 이 커밋을 따라가지 못했다: %s",
+    "Put it on the web, work it into a text for people, or write it in web.internal when people have no use for it. A text or summary whose source changed: correct it, then pk_web.py summaries --ok. All of them: python3 %s pending": "웹에 싣거나, 사람용 글에 담거나, 사람이 볼 일이 없으면 web.internal에 적는다. 원문이나 근거가 바뀐 글과 요약은 고친 뒤 pk_web.py summaries --ok. 모두 보기: python3 %s pending",
     "(before the first heading)": "(머리말)",
     "open items {0} ({1} lines) / finished items {2} ({3} lines) / other bullets {4}": "살아있는 항목 {0}개 ({1}줄) / 완료 항목 {2}개 ({3}줄) / 기타 불릿 {4}개",
     "finished:open = {0}:1. Above 3:1, consider moving the details of finished items out": "완료:살아있는 = {0}:1 — 3:1을 넘으면 완료 상세 이관을 검토",
-    "[{0}] of {1} original lines, lines that are nowhere after the cleanup: {2}": "[{0}] 원본 {1}줄 중 정리 후 어디에도 없는 줄: {2}",
+    "[{0}] of {1} original lines, lines with something that is nowhere after the cleanup: {2}": "[{0}] 원본 {1}줄 중 정리 후 어디에도 없는 내용이 있는 줄: {2}",
+    "    … and {0} more line(s). To see them: --show {1}": "    … 외 {0}줄. 모두 보려면 --show {1}",
+    "  {0} line(s) were divided or moved into other lines, and every part was found": "  {0}줄은 나뉘거나 다른 줄로 옮겨졌고 모든 부분을 찾았다",
     "⚠ {0} escaped character(s): {1}": "⚠ 한글 이스케이프 {0}건: {1}",
     "Result:": "결과:",
     "OK (no lost lines, no escapes)": "OK(손실 0·이스케이프 0)",

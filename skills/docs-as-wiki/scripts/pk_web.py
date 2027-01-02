@@ -8,6 +8,8 @@
   build --preview DIR   builds a preview in another folder that opens by clicking the files, without a server
   build --single FILE   builds the whole wiki as one HTML file (to send to a phone or show in advance)
   summaries             shows documents without a summary for readers, or whose source changed. Use --ok ID... after comparing a summary with the current source
+  pending [FILE...]     shows what the web records have not caught up with: internal documents nobody decided about, and summaries and texts for people
+                        whose source changed. After comparing a text with its basis: summaries --ok <path of the text>
   list                  shows the address and the source (where to edit) of every web document
 
 Internal documents can keep their shape. Write what goes on the web in the settings, or publish: true in the front matter. Anything not marked stays out.
@@ -32,7 +34,7 @@ if HERE not in sys.path: sys.path.insert(0, HERE)
 try: import pk_lang; from pk_lang import T
 except ImportError: raise SystemExit('✗ pk_lang.py must be in the same folder as pk_web.py → python3 <skill>/scripts/pk_docs.py sync --write')
 W = LW = pk_lang.Lang()      # language of the web wiki. The same as the project's, unless web.lang names another
-TOOL_VERSION = '3.3.0'   # docs-as-wiki skill version. pk_docs.py sync uses it to tell newer and older copies apart
+TOOL_VERSION = '3.4.0'   # docs-as-wiki skill version. pk_docs.py sync uses it to tell newer and older copies apart
 
 
 def load_wiki():
@@ -238,6 +240,8 @@ class Doc:
         self.mention = k.get('mention') or ''      # words the text uses for this document
         self.keywords, self.date_label = k.get('keywords') or '', k.get('date_label') or W('As of')
         self.fold = k.get('fold')        # fold the original when there is a summary
+        try: self.order = float(k.get('order') or 0)      # order among documents of the same date. The larger one is the later one
+        except (TypeError, ValueError): self.order = 0.0
         self.links, self.files, self.back, self.html, self.toc = [], [], [], '', []
 
 
@@ -282,6 +286,9 @@ def bare_url(s):
 def first(s): return re.split(r'(?<=[.!?])\s', s.strip(), maxsplit=1)[0]
 
 
+def many_lines(v): return [v] if isinstance(v, str) else list(v or [])
+
+
 def many(v):
     if isinstance(v, str): return [x.strip() for x in re.split('[,;]', v) if x.strip()]
     return list(v or [])
@@ -319,7 +326,7 @@ class Site:
         self.load_docs(); self.load_pages(); self.load_sections(); self.load_data(); self.load_records()
         for x in many(self.cfg.get('skip')):
             if str(x) not in self.skipped: self.notes.append(T('no published document has a paragraph that starts with "{0}" from web.skip', x))
-        self.load_summaries()
+        self.load_summaries(); self.load_basis()
         self.index()
         self.render()
 
@@ -371,7 +378,7 @@ class Site:
                 self.errs += [f'{f}: {e}' for e in errs]
                 g = lambda k: '' if isinstance(meta.get(k), list) else meta.get(k) or ''
                 d = Doc(g('id') or os.path.splitext(os.path.basename(f))[0], f, pw.title_of(body, meta), f, self.strip_title(self.clean(body)), cats=meta.get('categories'),
-                        summary=g('summary'), date=g('asof') or g('date'), status=g('status'), milestone=g('milestone'), aliases=meta.get('aliases'), related=many(meta.get('related')))
+                        summary=g('summary'), date=g('asof') or g('date'), status=g('status'), milestone=g('milestone'), aliases=meta.get('aliases'), related=many(meta.get('related')), order=g('order'))
                 self.by_path[f] = d; self.add(d)
 
     def load_pages(self):
@@ -388,7 +395,7 @@ class Site:
             k = f'{path}#{sec}' if sec else path
             d = Doc(p.get('id') or (sec or os.path.splitext(os.path.basename(path))[0]), k, p.get('title') or pw.title_of(body, {} if sec else meta), path,
                     self.strip_title(self.clean(body)), sec, cats=many(p.get('categories')), summary=p.get('summary'), date=p.get('date'), status=p.get('status'),
-                    milestone=p.get('milestone'), aliases=p.get('aliases'), related=many(p.get('related')), attach=many(p.get('files')), keywords=p.get('keywords'), date_label=p.get('date_label'), fold=p.get('fold'))
+                    milestone=p.get('milestone'), aliases=p.get('aliases'), related=many(p.get('related')), attach=many(p.get('files')), keywords=p.get('keywords'), date_label=p.get('date_label'), fold=p.get('fold'), order=p.get('order'))
             self.by_path[k] = d; self.add(d)
 
     def load_sections(self):
@@ -406,11 +413,13 @@ class Site:
                 found += 1
                 row = {k: v or '' for k, v in m.groupdict().items()}
                 g = lambda k: str(fill(s[k], row)) if s.get(k) else ''
-                i_d, c = g('id'), s.get('categories')
+                given = {nfc(str(k)): v for k, v in (s.get('ids') or {}).items()}      # addresses written by hand, by heading or title
+                i_d = given.get(nfc(h.group(2))) or given.get(nfc(no_marks(g('title')))) or (g('id') if '{' in str(s.get('id') or '') or s.get('id') in row else s.get('id') or '')
+                c = s.get('categories')
                 c = c.get(i_d, c.get('*')) if isinstance(c, dict) else c
                 d = Doc(i_d, f'{path}#{a}', no_marks(g('title') or h.group(2)), path, self.strip_title(self.clean('\n'.join(L[i - 1:end]))), a,
                         cats=[str(fill(x, row)) if '{' in x else x for x in many(c)], date=g('date'), date_label=s.get('date_label'), status=g('status'),
-                        summary=g('summary'), mention=g('mention'), fold=s.get('fold'))
+                        summary=g('summary'), mention=g('mention'), fold=s.get('fold'), order=g('order'))
                 self.by_path[d.src] = d; self.add(d)
             if not found: self.errs.append(T('web.sections no. {0}: {1} has no level {2} heading that fits match', n, path, s.get("level", 2)))
 
@@ -433,7 +442,7 @@ class Site:
                     facts = [(k, v) for k, v in ((k, fact(x, r)) for k, x in (s.get('facts') or {}).items()) if v not in ('', None, [])]
                     d = Doc(key, f'{f}#{key}', g('title') or key, f, g('body'), mention=g('mention'), cats=cats, summary=g('summary'), date=g('date'), status=g('status'), milestone=g('milestone'),
                             facts=facts, date_label=s.get('date_label'), related=many(fill(s['related'], r)) if s.get('related') else [], attach=many(fill(s['files'], r)) if s.get('files') else [],
-                            aliases=many(fill(s['aliases'], r)) if s.get('aliases') else [])
+                            aliases=many(fill(s['aliases'], r)) if s.get('aliases') else [], order=g('order'))
                     self.by_path[d.src] = d; self.add(d)
             except (OSError, ValueError, KeyError, TypeError, AttributeError) as e: self.errs.append(T('{0}: could not read the data: {1} {2}', f, type(e).__name__, e))
 
@@ -455,6 +464,7 @@ class Site:
                     summary=meta.get('summary') or '', date=meta.get('asof') or meta.get('updated') or '', url=rc.PREFIX + slug + '/')
             b = re.search(r'<body.*?</body>', re.sub(r'<(script|style)\b.*?</\1>', '', h, flags=re.S), re.S)
             d.body_text = plain(b.group(0)) if b else ''
+            d.evidence = [nfc(rc.split_ref(x)[0]) for x in meta.get('sources') or []]
             self.by_path[d.src] = d; self.add(d)
 
     def load_summaries(self):
@@ -465,12 +475,51 @@ class Site:
         try:
             self.sums = json.loads(read(self.sumfile))
             for i, v in self.sums.items():
+                if 'basis' in v: continue      # a text for people and the documents it is based on
                 d = self.by_id.get(i)
                 if not d: self.notes.append(T('{0}: no document has the ID "{1}". Move the entry if the ID changed, delete it if the document is gone', self.sumfile, i)); continue
                 d.summary = str(v['text'])
                 if v.get('of') != d.digest: self.stale.append(i)
         except (OSError, ValueError, KeyError, TypeError, AttributeError) as e: self.errs.append(T('{0}: could not read the summaries: {1} {2}', self.sumfile, type(e).__name__, e)); return
         if self.stale: self.notes.append(T('{0} document(s) whose source changed after the summary was written: {1}. See whether the summary still fits, correct it, then run `pk_web.py summaries --ok ID`', len(self.stale), ", ".join(self.stale[:8])))
+
+    def load_basis(self):
+        """A text written for people names the documents it is based on (depends_on). Says which of them changed since the text was last compared"""
+        self.basis, self.behind, self.fresh = {}, {}, []
+        for f in sorted({d.base for d in self.docs if d.base in self.md}):
+            now = {}
+            for x in many_lines(pw.front(read(f))[0].get('depends_on')):
+                t = pw.rel_target(f, x.partition('|')[0].strip())
+                if t and t[0] != f and os.path.isfile(os.path.join(ROOT, t[0])): now[t[0] + ('#' + t[1] if t[1] else '')] = self.print_of(*t)
+            if not now: continue
+            self.basis[f] = now; old = (self.sums.get(f) or {}).get('basis')
+            if not isinstance(old, dict): self.fresh.append(f); continue
+            diff = [k for k in now if old.get(k) != now[k]]
+            if diff: self.behind[f] = diff
+        for f in [k for k, v in self.sums.items() if isinstance(v, dict) and 'basis' in v and k not in self.basis]:
+            self.notes.append(T('{0}: "{1}" is no longer a published text with depends_on. Delete the entry', self.sumfile, f))
+        for f, ks in self.behind.items():
+            self.notes.append(T('{0}: what it is based on changed after the text was last compared: {1}. Correct the text if needed, then run `pk_web.py summaries --ok {0}`', f, ", ".join(ks[:5])))
+
+    @staticmethod
+    def print_of(p, sec=None):
+        with open(os.path.join(ROOT, p), 'rb') as f: b = f.read()
+        if p.lower().endswith('.md'):
+            s = pw.front(b.decode('utf-8', 'replace'))[1]; r = rc.sections(s).get(sec) if sec else None
+            if r: s = '\n'.join(s.splitlines()[r[0] - 1:r[1]])
+            b = re.sub(r'\s+', ' ', s).strip().encode('utf-8')
+        return hashlib.sha256(b.replace(b'\r\n', b'\n')).hexdigest()[:12]
+
+    def undecided(self):
+        """Internal documents whose content is not on the web, in no text for people, and not marked as internal only"""
+        w = self.all.get('wiki') or {}
+        if not w.get('docs'): return []
+        under = pw.Wiki.under
+        skip = [*(w.get('exclude') or []), *(self.all.get('archive') or []), *(self.all.get('always_read') or []), *(self.all.get('status_docs') or []),
+                *many(self.cfg.get('internal')), self.catfile, w.get('categories') or 'docs/categories.md']
+        used = {d.base for d in self.docs} | {k.partition('#')[0] for v in self.basis.values() for k in v}
+        for d in self.docs: used |= set(getattr(d, 'evidence', []))
+        return [f for f in sorted(self.md) if under(f, w['docs']) and not under(f, skip) and f not in used and pw.front(read(f))[0].get('publish') != 'false']
 
     # ---- Addresses ----
     def index(self):
@@ -595,11 +644,13 @@ class Site:
             d.links = list(dict.fromkeys(d.links))
             for x in d.links: self.by_id[x].back.append(d)
 
+    def allowed(self): return {nfc(str(x)) for x in self.cfg.get('allow') or []}      # values and file names that may be published
+
     def hide(self, s):
         """Hides private document paths inside sentences and commands, together with line numbers"""
         if '.md' not in s.lower(): return s
         if not hasattr(self, '_hide'):
-            names = {p for p in self.private} | {p.rsplit('/', 1)[-1] for p in self.private}
+            names = ({p for p in self.private} | {p.rsplit('/', 1)[-1] for p in self.private}) - self.allowed()
             self._hide = re.compile(r'(?<![\w./-])(?:\./)?(?:' + '|'.join(map(re.escape, sorted(names, key=len, reverse=True))) + r')(?::\d+(?:-\d+)?)?(?![\w])') if names else None
         if not self._hide: return s
         s, n = self._hide.subn(W('internal document'), s); self.masked += n
@@ -608,6 +659,7 @@ class Site:
     def names_private(self, s, path):
         s = nfc(s.strip().strip('`'))
         q = s.partition('#')[0]
+        if q in self.allowed(): return False
         if q in self.md and q not in self.by_path: return True
         if '/' not in q and q.lower().endswith('.md') and any(p.rsplit('/', 1)[-1] == q for p in self.private): return True
         return bool(path) and (s in (path, path.rsplit('/', 1)[-1]) or s == self.ptitle.get(path.partition('#')[0]))
@@ -640,7 +692,7 @@ class Site:
             h.append(f'<li><a class="t" href="{self.rel(here, self.doc_url(d))}">{esc(d.title)}</a>{s}{"<p class=m>" + "".join(meta) + "</p>" if meta else ""}</li>')
         return f'<ul class="rows">{"".join(h)}</ul>'
 
-    def newest(self, docs): return sorted(sorted(docs, key=lambda d: d.title), key=lambda d: d.date or '', reverse=True)
+    def newest(self, docs): return sorted(sorted(docs, key=lambda d: d.title), key=lambda d: (d.date or '', d.order), reverse=True)
     def members(self, c): return self.newest([d for d in self.docs if c in d.cats])
     def count(self, c): return sum(1 for d in self.docs if self.under[c] & set(d.cats))
 
@@ -834,7 +886,7 @@ class Site:
         text = {k: html.unescape(v) for k, v in o.items() if k not in own}
         srcs = [nfc(s.get('file') or '') for s in self.cfg.get('data') or []]
         for p in self.private + srcs:
-            if '/' not in p and p in ('README.md',): continue
+            if '/' not in p and p in ('README.md',) or p in self.allowed(): continue
             k = next((k for k, v in text.items() if p and re.search(r'(?<![\w가-힣./-])' + re.escape(p) + r'(?![\w가-힣])', v)), None)
             if k: self.errs.append(T('a private file path is in the result: {0} ({1}). Remove the path from the code block or sentence', p, k))
         known = {d.title for d in self.docs} | set(self.cats)
@@ -842,7 +894,7 @@ class Site:
             if len(t) < 6 or t in known: continue
             k = next((k for k, v in text.items() if t in v), None)
             if k: self.notes.append(T('the result contains the same words as the title of a private document: "{0}" ({1}). See whether they may be published', t, k))
-        ok = set(map(str, self.cfg.get('allow') or []))
+        ok = self.allowed()
         for k, v in text.items():
             if k == 'search.js' or k == 'manifest.json': continue   # same text as the page, so it is reported once
             for pat, name in SECRETS:
@@ -1158,15 +1210,35 @@ def cmd_summaries(ids=None):
     site = Site()
     if not site.sumfile: print(T('✗ Write the place of the summary file (JSON) in web.summaries')); return 1
     if ids is not None:
-        bad = [i for i in ids if i not in site.sums or i not in site.by_id]
+        ids = [nfc(i) for i in ids]
+        bad = [i for i in ids if i not in site.basis and (i not in site.sums or i not in site.by_id)]
         if bad: print(T('✗ IDs without a summary or a document: {0}', ", ".join(bad))); return 1
-        for i in ids: site.sums[i]['of'] = site.by_id[i].digest
+        for i in ids:
+            if i in site.basis: site.sums[i] = {'basis': site.basis[i]}
+            else: site.sums[i]['of'] = site.by_id[i].digest
         write(os.path.join(ROOT, site.sumfile), json.dumps(site.sums, ensure_ascii=False, indent=1) + '\n'); print(T('✓ Recorded as matching the current source: {0}', len(ids))); return 0
     for i in site.stale: print(T('△ source changed  {0}  {1}: {2}', i, site.by_id[i].title, site.by_id[i].src))
     none = [d for d in site.docs if d.fold and not d.summary]
     for d in none: print(T('△ no summary  {0}  {1}: {2}', d.id, d.title, d.src))
-    print(T('{0} summaries · source changed {1} · documents to fold that have no summary {2}', len(site.sums), len(site.stale), len(none)))
+    for f, ks in site.behind.items(): print(T('△ basis changed  {0}: {1}', f, ', '.join(ks)))
+    for f in site.fresh: print(T('△ basis never compared  {0}', f))
+    print(T('{0} summaries · source changed {1} · documents to fold that have no summary {2}', len([1 for v in site.sums.values() if 'basis' not in v]), len(site.stale), len(none)))
     return 1 if report(site) else 0
+
+
+def cmd_pending(only=None):
+    """What the web records have not caught up with. One line each, nothing when there is none. With paths, only what concerns those files"""
+    site = Site(); only = {nfc(x) for x in only or []}
+    near = lambda *fs: not only or any(f.partition('#')[0] in only for f in fs)
+    for f in site.undecided():
+        if near(f): print(T('△ not on the web and not decided  {0}', f))
+    for i in site.stale:
+        if near(site.by_id[i].base): print(T('△ source changed  {0}  {1}: {2}', i, site.by_id[i].title, site.by_id[i].src))
+    for f, ks in site.behind.items():
+        if near(f, *ks): print(T('△ basis changed  {0}: {1}', f, ', '.join(ks)))
+    for f in site.fresh:
+        if near(f): print(T('△ basis never compared  {0}', f))
+    return 0
 
 
 def main(a):
@@ -1177,6 +1249,7 @@ def main(a):
     if len(a) == 3 and a[:2] == ['build', '--single']: return cmd_single(a[2])
     if a == ['list']: return cmd_list()
     if a == ['summaries']: return cmd_summaries()
+    if a[:1] == ['pending']: return cmd_pending(a[1:])
     if a[:2] == ['summaries', '--ok'] and a[2:]: return cmd_summaries(a[2:])
     print(__doc__); return 0 if a in ([], ['-h'], ['--help']) else 2
 
@@ -1184,4 +1257,7 @@ def main(a):
 if __name__ == '__main__':
     for s in (sys.stdout, sys.stderr):
         if hasattr(s, 'reconfigure'): s.reconfigure(encoding='utf-8', errors='replace')
+    if sys.argv[1:] in (['list'], ['summaries']) or sys.argv[1:2] == ['pending']:   # only commands that write nothing: `list | head` ends quietly
+        try: import signal; signal.signal(signal.SIGPIPE, signal.SIG_DFL)
+        except (AttributeError, ValueError): pass   # Windows has no SIGPIPE
     sys.exit(main(sys.argv[1:]))

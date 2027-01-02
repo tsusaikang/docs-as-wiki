@@ -1,5 +1,19 @@
 # Changelog
 
+## 3.4.0 (2027-01-02)
+
+- The instructions and the README now state why there are two halves: internal documents for the AI, and web records from which people can follow the project. Web records are no longer described as an optional extra, and the AI checks that they answer what a person would ask: how the project is organized, how it got here, what was decided and why, and where it stands.
+- Web records keep up with the internal documents while you work. `pk_web.py pending`, the document check and the commit hook name internal documents that nobody decided to show or keep internal (`web.internal`, `publish: false`), and texts whose source changed. The AI updates the overview, timeline and current state in the same work as the change.
+- Overviews, timelines and explanations of decisions can be texts written for people, separate from the internal documents. They name their sources in `depends_on`, and you are told when a source changes after they were last compared.
+- Web wiki settings: `order` for documents of the same date, `ids` for plain addresses of sections, and file names in `allow` that may be shown.
+- A conversion no longer ends with the internal documents alone. If the project has no web records for people, the AI asks whether to make them (together, later or no), and does not call the conversion complete until you decide. Projects converted with an earlier version without web records are asked once as well.
+- During a conversion, the AI also reads what only one AI product can see, such as project memory, and moves the project's facts, decisions and procedures from there into the documents, so that every AI can read them.
+- If you bring up the conversion yourself, telling the AI to convert counts as approval to start in a copy. A question such as "shouldn't we convert this?" is answered first, and the AI asks. Applying the result still needs your approval.
+- Recent commits no longer count as a busy project once it is confirmed that the work behind them is finished (`move start --finished "<who, how>"`). Uncommitted changes and merges in progress still stop the start.
+- The lost-line check (`mdaudit.py verify`) compares a line that was divided into several documents sentence by sentence, and shows only the parts it found nowhere.
+- `"links": {"exclude": [...]}` in `.pk-docs.json` leaves files out of the broken link check, for files that are published at another path.
+- Cutting the output of the scripts short, as in `pk_wiki.py show <page> | head`, no longer prints a Python error.
+
 ## 3.3.0 (2027-01-01)
 
 - New optional check: list file patterns in `wiki.inventory` of `.pk-docs.json`, such as `"src/**/*.js"`, and `pk_wiki.py check` reports as an error every matching file that no document in use links to or names. A pattern that starts with `!` leaves files out. Without the setting nothing changes.

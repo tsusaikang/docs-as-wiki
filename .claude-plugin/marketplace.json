@@ -1,12 +1,12 @@
 {
   "name": "docs-as-wiki",
-  "description": "Docs as Wiki: a project's progress records and internal documents, kept as a wiki.",
+  "description": "Docs as Wiki: a project's internal documents for AI and web records for people, both kept as a wiki.",
   "owner": { "name": "tsusaikang" },
   "plugins": [
     {
       "name": "docs-as-wiki",
       "source": "./plugins/docs-as-wiki",
-      "description": "Keeps a project's progress records and internal documents as a wiki: short, linked and consistent across AI sessions."
+      "description": "Keeps a project's internal documents for AI and web records for people as linked wikis, consistent across AI sessions."
     }
   ]
 }

@@ -32,13 +32,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path: sys.path.insert(0, HERE)
 try: from pk_lang import T
 except ImportError: raise SystemExit('✗ pk_lang.py must be in the same folder as pk_wiki.py → python3 <skill>/scripts/pk_docs.py sync --write')
-TOOL_VERSION = '3.3.0'   # docs-as-wiki skill version. pk_docs.py sync uses it to tell newer and older copies apart
+TOOL_VERSION = '3.4.0'   # docs-as-wiki skill version. pk_docs.py sync uses it to tell newer and older copies apart
 ROLES = {'en': ['decision', 'spec', 'procedure', 'event', 'research', 'overview'], 'ko': ['결정', '사양', '절차', '사건', '조사', '개요'],
          'ja': ['決定', '仕様', '手順', '出来事', '調査', '概要'], 'zh': ['决定', '规格', '流程', '事件', '调研', '概览']}
 COLUMNS = {'name': ('category', '분류', '分類', 'カテゴリ', '分类'), 'parent': ('parent', '상위', '上位', '上级'),
            'scope': ('scope', '범위', '範囲', '范围'), 'lead': ('lead document', '대표 문서', '代表文書', '代表文档')}   # columns of the category table
 KINDS = {'depends': T('depends'), 'depends_on': T('depends'), 'refers': T('reference'), 'references': T('reference'), 'conflicts': T('conflict')}   # names of relations in existing link lists
-FIELDS = {'role', 'categories', 'asof', 'depends_on', 'status', 'milestone', 'id', 'aliases', 'publish', 'title'}
+FIELDS = {'role', 'categories', 'asof', 'depends_on', 'status', 'milestone', 'id', 'aliases', 'publish', 'title', 'order'}
 LISTS = {'categories', 'depends_on', 'aliases'}
 
 
@@ -761,6 +761,8 @@ def main():
     for s in (sys.stdout, sys.stderr):
         try: s.reconfigure(encoding='utf-8', errors='replace')
         except AttributeError: pass
+    try: import signal; signal.signal(signal.SIGPIPE, signal.SIG_DFL)   # `show ... | head` ends quietly
+    except (AttributeError, ValueError): pass   # Windows has no SIGPIPE
     a = sys.argv[1:]
     fn = {'check': cmd_check, 'affected': cmd_affected, 'find': cmd_find, 'show': cmd_show, 'category': cmd_category}.get(a[0] if a else '')
     if fn is None: print(__doc__); return 2

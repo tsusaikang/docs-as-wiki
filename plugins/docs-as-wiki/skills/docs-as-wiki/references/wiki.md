@@ -4,6 +4,8 @@ Read this when linking and categorizing, like a wiki, the internal documents (.m
 
 This is for documents the project works from, not for what it produces for its readers ("What it covers" in the main instructions).
 
+The reason for the wiki form is not the number of documents. A decision, a part, a cost and an event are related to each other in many directions, and documents in folders or in one long file cannot show that without writing the same thing several times. In a wiki each has one place and the relations are links, the same shape as the relations themselves ("Why there are two" in the main instructions).
+
 Do not split documents that are read every session (instructions, current state, open items) into the wiki. They are read in one place as now, and hold only the location of the wiki and its lookup commands. The wiki is the layer of documents that follows from there.
 
 **Contents**: When to use the wiki form · Structure · What should be a document and what should not · What to write at the head of a document · Categories · Order for finding and editing · Setting up in an existing project · Projects that already manage a list of document links
@@ -13,7 +15,7 @@ Do not split documents that are read every session (instructions, current state,
 **Convert one project at once, to the end.** Do not move bit by bit starting with new topics. When new and old documents are mixed, the same rule stays in two places, and once only one is corrected, no one can tell which is right. Having few documents now is not a reason to put it off.
 
 1. **Do it in a copy.** Leave the original as it is until approval. If work went on in the original during the conversion, merge it into the copy before applying.
-2. **Read everything, including the instructions, status document, handovers and README.** Old sentences survive most in these documents.
+2. **Read everything, including the instructions, status document, handovers and README.** Old sentences survive most in these documents. **Read also what only one AI product can see** (project memory, project instructions and files in the app), as far as you can open it. Move facts, decisions and procedures of the project that exist only there into the document for that topic, with the source and date, and after the result is applied leave only the location there. If the two disagree, treat it as in 4. Do not move personal details or secrets.
 3. **Decide on one place for the content of each topic, and turn the same content elsewhere into links.** Splitting documents alone does not reduce contradictions. The place for rules that apply to all work is the instructions read every session.
 4. **For content that contradicts, look for evidence.** If a commit or a completion record confirms which side is right, bring it in line with that side and write it in the report. If it cannot be confirmed, do not choose; ask the user.
 5. **Correct the places that use old names and paths.** Look as far as tools, code comments, error messages, check scripts and the evidence lists of web records. Write old section names used by past records that cannot be edited in `aliases` of the new document.
@@ -116,7 +118,7 @@ Where Python cannot be used, read the category table, search with `grep -rn '<wo
 
 ## Setting up in an existing project
 
-Do it at once, in the order of "When to use the wiki form" above. For starting, taking over and approval follow [moving to the new structure](move.md). The scope is the internal documents and the web records that already exist. Do not put it into a project the user said not to convert.
+Do it at once, in the order of "When to use the wiki form" above. For starting, taking over and approval follow [moving to the new structure](move.md). The scope is the internal documents and the web records for people. If there are no web records, the user decides whether to make them ("Projects without web records for people" in the same file). Do not put it into a project the user said not to convert.
 
 In the copy, put `"wiki": {"docs": ["docs/"]}` in `.pk-docs.json` and add the scripts with `python3 <skill>/scripts/pk_docs.py sync --write`. Documents not divided yet are counted as uncategorized and are not errors, so the number of uncategorized documents shows what is left.
 

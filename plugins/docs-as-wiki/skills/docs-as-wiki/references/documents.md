@@ -76,7 +76,7 @@ grep -rn '<old path or old file name>' <folder>          # no references left fo
 git status --short; git diff --stat                  # type C content unchanged, no unintended change of tracked/ignored
 ```
 
-- No lost lines: every non-empty line before the cleanup must be somewhere after it. Only lines changed on purpose (headings, rewritten sections) are exceptions, and they are listed in the report. `verify` also finds text saved by accident as `\uXXXX` escapes.
+- No lost lines: everything written before the cleanup must be somewhere after it. `verify` compares whole lines first, and a line that was divided sentence by sentence and cell by cell, and shows only the parts it found nowhere. Only lines changed on purpose (headings, rewritten sections) are exceptions, and they are listed in the report. `verify` also finds text saved by accident as `\uXXXX` escapes.
 - Whether the earlier version you will report as kept under B really is at the archive path or commit hash.
 - Read a rewritten document from start to end to see that the order and the pointers match the actual file names.
 - If it is not a repository, make `_backup-YYYYMMDD/` for this one cleanup, and delete it with the user's confirmation after verification (do not promote it to a version).

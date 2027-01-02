@@ -14,8 +14,9 @@ Python 3.6 or later, standard library only. macOS, Windows, Linux. Keep pk_lang.
   python3 tools/pk_docs.py install    installs the commit hook in this repository on this device (never overwrites an existing hook)
   python3 tools/pk_docs.py init --read FILE... --status FILE... --archive FOLDER/... [--lang en|ko|ja|zh]
                                       creates the settings (.pk-docs.json) and takes the current commit as the baseline
-  python3 tools/pk_docs.py move [start --by WHO --ok "WHAT THE USER SAID" [--now] [--mine COMMIT...] [--from BRANCH] | next "TO DO"
-                                      | changes | synced | wait | done [--own "REASON" [--local]] | later ["WHAT THE USER SAID"] [--days N] [--local]]
+  python3 tools/pk_docs.py move [start --by WHO --ok "WHAT THE USER SAID" [--now] [--mine COMMIT...] [--finished "WHO, HOW"] [--from BRANCH] | next "TO DO"
+                                      | changes | synced | wait | done [--own "REASON" [--local]] | later ["WHAT THE USER SAID"] [--days N] [--local]
+                                      | web exists|later|none "WHERE, OR WHAT THE USER SAID" [--days N]]
                                       shows or records the state of the move to the new structure (internal documents and web records as a wiki).
                                       The state is in the structure section of .pk-docs.json, so every AI sees the same. Steps: references/move.md of the skill
   python3 tools/pk_docs.py baseline   takes the current commit as the new baseline
@@ -23,6 +24,7 @@ Python 3.6 or later, standard library only. macOS, Windows, Linux. Keep pk_lang.
                                       prints the fixed rule block or puts it into a file (replaces it if present, otherwise appends it)
   python3 tools/pk_docs.py status-template   prints the empty layout of a status document
   python3 tools/pk_docs.py links [PATH...]   finds broken relative links and missing anchors
+                                      ("links": {"exclude": ["public/", "docs/*.ja.md"]} in .pk-docs.json leaves files out, for files that are published at another path)
   python3 <skill>/scripts/pk_docs.py sync [--write]
                                       run from the skill path: compares the copies in the repository's tools/ (pk_docs.py, records-check.py, pk_wiki.py, pk_web.py,
                                       pk_lang.py) with the skill version and replaces them with --write (constants of an old records-check.py
@@ -55,7 +57,7 @@ except ImportError:
     raise SystemExit("✗ pk_lang.py must be in the same folder as pk_docs.py → python3 <skill>/scripts/pk_docs.py sync --write")
 
 VERSION = "2.1"           # version of the rule block
-TOOL_VERSION = "3.3.0"    # version of the scripts (docs-as-wiki skill version). sync uses it to tell newer and older copies apart
+TOOL_VERSION = "3.4.0"    # version of the scripts (docs-as-wiki skill version). sync uses it to tell newer and older copies apart
 TOOLS = ("pk_docs.py", "pk_lang.py", "records-check.py", "pk_wiki.py", "pk_web.py")   # scripts copied into the repository's tools/. Do not edit them in a project
 RECORDS_REL = "tools/records-check.py"
 WIKI_REL = "tools/pk_wiki.py"
@@ -451,11 +453,11 @@ def places(root, docs_only=False):
     return out
 
 
-def in_use(root, mine=()):
-    """Signs that someone is working on this project now. Work not committed or pushed on another device cannot be seen"""
+def in_use(root, mine=(), finished=False):
+    """Signs that someone is working on this project now. finished: the work behind the recent commits is confirmed to be over, so only what is unfinished counts. Work not committed or pushed on another device cannot be seen"""
     one = lambda a: (git(a, root, check=False) or b"").decode("utf-8", "replace").strip()
     signs = []
-    if one(["rev-list", "--count", "--all", "--max-count=2"]) != "1":   # only the commit that set the repository up is not work in progress
+    if not finished and one(["rev-list", "--count", "--all", "--max-count=2"]) != "1":   # only the commit that set the repository up is not work in progress
         log = one(["log", "--since=%d.hours" % ACTIVE_HOURS, "--format=%H", "--exclude=refs/stash", "--exclude=refs/heads/%s*" % BRANCH, "--exclude=refs/remotes/*/%s*" % BRANCH, "--all"]).split()
         log = [h for h in log if not any(h.startswith(m) for m in mine)]
         if log:
@@ -504,13 +506,27 @@ def behind(root, s):
     return [T("The original has %d commit(s) not carried over yet → move changes") % len(new)] if new else []
 
 
+def web_open(root, cfg):
+    """Web records for people: None when they exist or the user does not want them, ("later", line) when they are put off, ("ask", line) when nobody has decided"""
+    cfg = cfg or {}
+    rec = cfg.get("records") or {}
+    w = (cfg.get("structure") or {}).get("web") or {}
+    if cfg.get("web") or w.get("state") in ("exists", "none") or (rec and os.path.isfile(os.path.join(root, rec.get("dir", "site/records"), "index.html"))):
+        return None
+    if w.get("state") == "later" and (w.get("until") or "") > now_iso()[:10]:
+        return "later", T("the web records for people are still to come (%s, ask again on %s). Say that only the internal documents are converted") % (w.get("said") or "?", w.get("until"))
+    return "ask", T("the project has no web records for people yet, and the user has not decided on them → do the original request first, then ask the user once whether to make them, with the choices make / later / no. Until then say that only the internal documents are converted. Make: references/web-wiki.md. Later: move web later \"<what the user said>\" [--days N]. No: move web none \"<what the user said>\". They are kept somewhere this check does not see: move web exists \"<where>\"")
+
+
 def move_state(root, cfg, net=True):
-    """(state, lines of explanation). State: done, none, active (not converted and in use: ask with the signs), later (the user said later, and it is not time yet), here (moving on this branch), busy (another session is doing it), stale (stopped), waiting (waiting for approval)"""
+    """(state, lines of explanation). State: web (internal documents done, web records not decided), done, none, active (not converted and in use: ask with the signs), later (the user said later, and it is not time yet), here (moving on this branch), busy (another session is doing it), stale (stopped), waiting (waiting for approval)"""
     one = lambda a: (git(a, root, check=False) or b"").decode("utf-8", "replace").strip()
     s = (cfg or {}).get("structure") or {}
     head = one(["symbolic-ref", "--short", "-q", "HEAD"])
     if s.get("gen", 0) >= GEN and s.get("state") == "done":
-        return "done", [T("new structure (%s%s)") % ((s.get("at") or "?")[:10], T(", own structure") if s.get("own") else "")]
+        web = None if s.get("own") else web_open(root, cfg)
+        line = T("new structure (%s%s)") % ((s.get("at") or "?")[:10], T(", own structure") if s.get("own") else "")
+        return "web" if web and web[0] == "ask" else "done", [line] + ([web[1]] if web else [])
     if one(["config", "--get", "pk-docs.own"]):
         return "done", [T("project that is not to be converted (recorded on this device only): ") + one(["config", "--get", "pk-docs.own"])]
     if s.get("state") in ("working", "waiting") and s.get("branch") == head:
@@ -525,9 +541,10 @@ def move_state(root, cfg, net=True):
             T("Ask as a question of its own at the end of the reply, with the choices now / later / never. Later: move later [--days N]. Never: move done --own \"<what the user said>\". In a scheduled run nobody answers, so do not ask there")]
     if not found:
         signs = in_use(root)
+        both = [T("There are no web records for people yet. Put that in the same question: make them too / later / no, and record the answer with move web")] if (web_open(root, cfg) or ("",))[0] == "ask" else []
         first = (T("not converted to the new structure yet") if adopted(root, cfg) else T("this project has not adopted the skill yet"))
         return "active" if signs else "none", [first + T(" → do the original request first, then ask the user once whether to convert. Before they approve, do not start, not even in a copy. Steps: references/move.md of the docs-as-wiki skill"),
-                        ] + ([wait[0] % ", ".join(signs[:3])] if signs else []) + [wait[1],
+                        ] + ([wait[0] % ", ".join(signs[:3])] if signs else []) + [wait[1]] + both + [
                         T("Convert only progress records and internal documents, not what the project produces for its readers. If someone designed the document structure on purpose, do not convert it and follow \"Projects with a structure of their own\" in those steps"),
                         T("If you do not have the skill: ") + (T("it is available at %s. Tell the user and install it after they approve. If it is not installed, ") % SKILL_URL if SKILL_URL else "") + T("do not change the structure and work in the current one with the instructions and the check command in tools/ alone")]
     last, ref, s = found
@@ -560,13 +577,22 @@ def cmd_move(root, args):
     if not act:
         print(T("[structure] ") + "\n  ".join(lines))
         return 0
-    if act == "start":
+    web = s.get("web")   # the decision on web records stays through every step
+    if act == "web":
+        if args.text not in ("exists", "later", "none") or not args.said:
+            print(T("✗ Write which and why: move web exists|later|none \"<where, or what the user said>\""))
+            return 1
+        web = {"state": args.text, "said": args.said, "at": now_iso()}
+        if args.text == "later":
+            web["until"] = day_after(args.days)
+        todo = T("Commit it")
+    elif act == "start":
         if not args.by or not head.startswith(BRANCH):
             print(T("✗ Not started: run it with --by in a copy on the branch for the move (%s) (current branch: %s). Example:\n  git worktree add -b %s ../<folder>-wiki\n  in that folder: move start --by 'Codex 7/3'") % (BRANCH, head or T("none"), BRANCH))
             return 1
         reached = fetch_all(root, cfg)
         state, lines = move_state(root, cfg)
-        if state in ("busy", "waiting", "done"):
+        if state in ("busy", "waiting", "done", "web"):
             print(T("✗ Not started: ") + lines[0])
             return 1
         ok = args.ok or s.get("ok")
@@ -574,9 +600,9 @@ def cmd_move(root, args):
             print(T("✗ Not started: the user's approval is needed first. After they approve: move start --by <me> --ok \"<what the user said, date>\""))
             return 1
         now = args.now or bool(s.get("now"))
-        signs = [] if now else in_use(root, args.mine or ())
+        signs = [] if now else in_use(root, args.mine or (), bool(args.finished))
         if signs:
-            print(T("✗ Not started: the project is in use (%s). Whatever is converted in the copy, the original changes meanwhile. Start when the work has stopped. Only if the user, knowing this, says to do it now, add --now. If the commits are only those you made in this conversation, name them with --mine <commit>...") % ", ".join(signs))
+            print(T("✗ Not started: the project is in use (%s). Whatever is converted in the copy, the original changes meanwhile. Start when the work has stopped. Only if the user, knowing this, says to do it now, add --now. If the commits are only those you made in this conversation, name them with --mine <commit>... If the work that made the commits is confirmed to be finished, say who confirmed it and how: --finished \"<who, how>\"") % ", ".join(signs))
             return 1
         if not reached:
             print(T("! The remote could not be reached, so it is unknown whether someone is working there"))
@@ -588,6 +614,8 @@ def cmd_move(root, args):
         s = {"gen": GEN, "state": "working", "branch": head, "from": name, "base": base, "by": args.by, "ok": ok, "at": now_iso(), "next": s.get("next") or ""}
         if now:
             s["now"] = True
+        if args.finished:
+            s["finished"] = args.finished
         todo = T("Commit on this branch. Commit nothing to the original branch before the user approves. Push this branch only when the project instructions or the user leave pushing to you")
     elif act == "next":
         if state != "here" or not args.text:
@@ -602,7 +630,7 @@ def cmd_move(root, args):
         s.update(state="waiting", at=now_iso())
         todo = T("Commit on this branch, show the result to the user and get approval")
     elif act == "later":
-        if state in ("busy", "waiting", "done", "here"):
+        if state in ("busy", "waiting", "done", "web", "here"):
             print("✗ " + lines[0])
             return 1
         s = {"state": "later", "at": now_iso(), "until": day_after(args.days)}
@@ -655,6 +683,8 @@ def cmd_move(root, args):
             rec = cfg.get("records") or {}
             if rec and os.path.isfile(os.path.join(root, rec.get("dir", "site/records"), "index.html")) and not cfg.get("web"):
                 bad.append(T("the web records are not a wiki yet (no web section)"))
+            if (web_open(root, cfg) or ("",))[0] == "ask":
+                bad.append(T("The project has no web records for people, and the user's decision is not recorded → ask (make / later / no), then build them or record it: move web later|none \"<what the user said>\""))
         if bad:
             print(T("✗ Not recorded as finished\n  ") + "\n  ".join(bad))
             return 1
@@ -662,9 +692,11 @@ def cmd_move(root, args):
         if args.own:
             s["own"] = args.own
         todo = T("Commit, and if the user has approved, merge into the original branch. If the original changed again meanwhile (move changes, or the push was refused), carry that over first. It is finished only once merged") if not args.own else T("Commit it")
+    if web:
+        s["web"] = web
     cfg["structure"] = s
     save_config(root, cfg)
-    print(T("✓ recorded in %s: %s\n  → %s") % (CONFIG, s["state"], todo))
+    print(T("✓ recorded in %s: %s\n  → %s") % (CONFIG, "web " + web["state"] if act == "web" else s["state"], todo))
     return 0
 
 
@@ -757,7 +789,7 @@ def cmd_check(root, args):
         again = [f for f in fresh if f in files or os.path.basename(f) in GUIDES]
         if again:
             print(T("  → read again the documents that just changed: ") + ", ".join(again))
-    print(T("[structure] ") + ("! " if moved in ("none", "stale", "active") else "") + "\n  ".join(move_lines))
+    print(T("[structure] ") + ("! " if moved in ("none", "stale", "active", "web") else "") + "\n  ".join(move_lines))
     print(T("[docs check] %s: %d, %s characters") % (label, len(rows), fmt(total)))
     for n, rel, note in sorted(rows, key=lambda r: -r[0]):
         print("  %9s  %s%s" % (fmt(n), rel, ("   " + note) if note else ""))
@@ -912,6 +944,11 @@ def cmd_hook(root, args):
         warns.append((T("same sentence in two documents: %s \"%s\"%s") % (where, short(k, 30), more),
                       T("Keep it in one place and link to it from the other")))
 
+    if cfg.get("web") and changed:
+        late = web_pending(root, [k for k, v in changed.items() if v[1]])
+        if late:
+            warns.append((T("the web records for people have not caught up with this commit: %s") % (" / ".join(short(re.sub(r"\s+", " ", l), 90) for l in late[:3]) + (T(" and %d more place(s)") % (len(late) - 3) if len(late) > 3 else "")), PENDING_TODO))
+
     dsum = sum(d for _, d in deltas)
     detail = " (" + ", ".join("%s %s" % (r, sgn(d)) for r, d in sorted(deltas, key=lambda x: -abs(x[1]))[:3]) + ")" if deltas else ""
     head = T("[docs check] this commit: documents read every session %s characters%s · total %s") % (sgn(dsum), detail, fmt(total))
@@ -1063,6 +1100,13 @@ def cmd_links(root, args):
     if args.paths:
         pre = tuple(nfc(p.rstrip("/")) for p in args.paths)
         targets = [t for t in targets if t == pre or t.startswith(pre)]
+    else:
+        from fnmatch import fnmatch
+        out = [nfc(p) for p in ((load_config(root) or {}).get("links") or {}).get("exclude") or []]
+        kept = [t for t in targets if not any(t.startswith(p) if p.endswith("/") else fnmatch(t, p) for p in out)]
+        if len(kept) < len(targets):
+            print(T("[link check] %d file(s) left out by links.exclude") % (len(targets) - len(kept)))
+        targets = kept
     bad = []
     cache = {}
     for rel in targets:
@@ -1176,6 +1220,20 @@ def wiki_line(root, cfg, warns):
     return re.split(r" — |: ", last[-1], maxsplit=1)[-1] if last else None
 
 
+def web_pending(root, paths=()):
+    """What the web records have not caught up with (lines of pk_web.py pending). None when it could not be looked at"""
+    if not os.path.isfile(os.path.join(root, WEB_REL)):
+        return None
+    p = subprocess.Popen([sys.executable, "-B", sibling(root, WEB_REL), "pending"] + list(paths), cwd=root, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    out, _ = p.communicate()
+    if p.returncode:
+        return None
+    return [l.lstrip(u"\u25b3 ").strip() for l in out.decode("utf-8", "replace").splitlines() if l.startswith(u"\u25b3")]
+
+
+PENDING_TODO = T("Put it on the web, work it into a text for people, or write it in web.internal when people have no use for it. A text or summary whose source changed: correct it, then pk_web.py summaries --ok. All of them: python3 %s pending") % WEB_REL
+
+
 def web_line(root, cfg, warns):
     """One summary line for a project that uses the web wiki. Adds a warning when the result is out of date or has errors."""
     if not (cfg or {}).get("web"):
@@ -1186,6 +1244,9 @@ def web_line(root, cfg, warns):
     p = subprocess.Popen([sys.executable, "-B", sibling(root, WEB_REL), "build", "--check"], cwd=root,
                          stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     out, err = p.communicate()
+    late = web_pending(root)
+    if late:
+        warns.append((T("the web records for people have not caught up with the internal documents in %d place(s): %s") % (len(late), " / ".join(short(re.sub(r"\s+", " ", l), 90) for l in late[:3]) + (" …" if len(late) > 3 else "")), PENDING_TODO))
     lines = out.decode("utf-8", "replace").strip().splitlines() or [err.decode("utf-8", "replace").strip()]
     if p.returncode:
         first = [l for l in lines if l.startswith("✗")] or lines
@@ -1347,13 +1408,15 @@ def main(argv=None):
     p.add_argument("--lang", choices=pk_lang.LANGS)
     sp.add_parser("baseline")
     p = sp.add_parser("move")
-    p.add_argument("action", nargs="?", choices=["start", "next", "changes", "synced", "wait", "done", "later"])
+    p.add_argument("action", nargs="?", choices=["start", "next", "changes", "synced", "wait", "done", "later", "web"])
     p.add_argument("text", nargs="?")
+    p.add_argument("said", nargs="?", help="with web: where the web records are, or what the user said")
     p.add_argument("--by")
     p.add_argument("--ok", help="what the user said when approving the move")
     p.add_argument("--now", action="store_true", help="the user knows the project is in use and said to do it now")
     p.add_argument("--days", type=int, default=LATER_DAYS, help="with later: ask again after this many days")
     p.add_argument("--mine", nargs="*", help="commits this session made itself, not counted as someone working")
+    p.add_argument("--finished", help="who confirmed, and how, that the work behind the recent commits is finished. Uncommitted changes and merges in progress still stop the start")
     p.add_argument("--from", dest="orig", help="the original branch, when it cannot be found by itself")
     p.add_argument("--own")
     p.add_argument("--local", action="store_true")

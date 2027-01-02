@@ -4,6 +4,8 @@ Read this when dealing with introducing web records, their text, navigation, rea
 
 Web records are records of the project: how it is going and how it is run. They are not the place for what the project produces for its readers, and such a site is not converted into web records ("What it covers" in the main instructions).
 
+**Their purpose is that a person can grasp the project without reading the AI's working files**: how it is organized, what stages it went through and how it changed, what was decided and why, and where it stands now, at any time and as far as they need. Overview first, then details by following links ("Why there are two" in the main instructions).
+
 A record page is a screen that shows, one sheet at a time, things worth keeping and looking up again (decisions and reasons, costs and figures, procedures, maps of structures and accounts, timelines). Readers usually read it on a phone, having forgotten the conversation in which it was made.
 
 **Contents**: 0. Look first · Introducing it for the first time · Choosing the address · Two kinds of pages · Pages and lists · Text for a first-time reader · Readability on a phone · Adding or editing a page · Each time you edit a document and commit · Protection and deployment · Choosing what to record
@@ -85,6 +87,8 @@ How to apply the communication principle of the main instructions to record page
 
 ## Each time you edit a document and commit
 
+Ask first what this change gives a person to know: a decision, a finished stage, a new state. If no page tells it, add or extend one in the same work (with a web wiki: "Keeping up with the internal documents" in [web wiki](web-wiki.md)). The impact tool finds only pages that already exist.
+
 Documents and pages are not 1:1, so do not leave the impact to memory. Before committing (or right after, with `affected HEAD~1`) run `affected`, and open and judge only the pages that come up: for a snapshot, edit it as a whole and review it all again only when the conclusion changes or a pending item is finished; for a current status page, only when the generating logic cannot hold the new data. If you edited it, change the update date in `record-meta` and in the list together and commit. If you made or deleted a page or an evidence document moved, run `check`. Even with 0 candidates, review the meaning with the "search outside the registered scope" of the main instructions.
 
 ## Protection and deployment
@@ -97,6 +101,7 @@ Documents and pages are not 1:1, so do not leave the impact to memory. Before co
 
 ## Choosing what to record
 
+- Start from what a person would ask about the project: What is it and what is it made of? How did it get here? What was decided, and why? What does it cost, and how is it run? Where does it stand and what is open? If the records do not answer one of these although the sources do, something is missing. This is about covering the questions, not about publishing every internal document. Leave out steps that matter only to the AI's own work.
 - "Write this down", "put it on the web" → record it first in the related work document, then make it a page. If there is no site, the steps for introducing it for the first time.
 - In a project that has adopted it, record decisions, costs, procedures, structures and timelines people will look up for a long time within the same scope even without a request, and say so in one line. If it is the same topic as an existing record, update that as a whole; if it is an independent topic, a new page. If its value or how far to publish it is unclear, ask.
 - Do not pile up fast-changing progress as snapshots. If needed, make a current status page.

@@ -27,7 +27,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path: sys.path.insert(0, HERE)
 try: from pk_lang import T
 except ImportError: raise SystemExit('✗ pk_lang.py must be in the same folder as records-check.py → python3 <skill>/scripts/pk_docs.py sync --write')
-TOOL_VERSION = '3.3.0'   # docs-as-wiki skill version. pk_docs.py sync uses it to tell newer and older copies apart
+TOOL_VERSION = '3.4.0'   # docs-as-wiki skill version. pk_docs.py sync uses it to tell newer and older copies apart
 CONFIG = '.pk-docs.json'
 DEFAULTS = {'dir': 'site/records',            # folder of record pages from the repository root (its index.html is the list). For a site served at the root, the site folder (e.g. 'site')
             'url_prefix': '/records/',        # address of the list. A page is url_prefix + '<slug>/'. '/' when the site is served at its domain root
@@ -378,6 +378,8 @@ if __name__ == '__main__':
     a = sys.argv[1:] or ['affected']
     try: sys.stdout.reconfigure(encoding='utf-8', errors='replace')   # Windows console
     except AttributeError: pass
+    try: import signal; signal.signal(signal.SIGPIPE, signal.SIG_DFL)   # `affected | head` ends quietly
+    except (AttributeError, ValueError): pass   # Windows has no SIGPIPE
     if a[0] in ('affected', 'check', 'list') and not os.path.isfile(os.path.join(REC, 'index.html')):
         print(T('✗ {0}/index.html does not exist, so nothing was checked (this does not mean no impact). Check records.dir in .pk-docs.json. Worker sites without static HTML cannot be checked yet', RECORDS_DIR), file=sys.stderr); sys.exit(1)
     if _cfg is None and a[0] in ('affected', 'check', 'list'):

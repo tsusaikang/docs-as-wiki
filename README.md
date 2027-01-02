@@ -6,8 +6,10 @@ An agent skill that keeps your project's documents short, linked and consistent,
 
 It covers two kinds of documents, and keeps both as a wiki:
 
-1. **Project records**, for people who follow the project: what was done, what was decided and why, what was found, and where things stand. They can be published as a web wiki.
-2. **Internal documents**, which AI sessions and teammates work from: instructions, status, decisions, plans and specifications.
+1. **Internal documents**, which AI sessions work from: instructions, status, decisions, plans and specifications.
+2. **Web records**, which people read: how the project is organized, how it has changed, what was decided and why, and where it stands.
+
+The files an AI writes for its own work are hard for people to follow, so people get their own content as web pages, made from the same facts. When something changes, the AI updates both in the same work, and a check names what the web records have not caught up with. Both are wikis because the things they describe are related as a network: one decision touches several parts, and one part has many decisions. Documents in that shape hold each fact once and link the rest.
 
 It does not cover what your project produces for its own readers, such as a product manual, a help center or a collection of reference articles. Those keep whatever form suits them.
 
@@ -18,7 +20,7 @@ AI sessions tend to append. After a few weeks `CLAUDE.md` is a diary, the same r
 | Status notes grow by one dated section per session | Status notes hold the current state and are edited in place. History goes to commits and an archive |
 | The same decision is written in several files | Each fact has one page. Other documents link to it |
 | A fact changes and old copies stay behind | The skill looks up which documents and pages depend on the fact and updates them together |
-| People cannot see what the project did and decided | Optional web wiki of the project's records, with categories, search and backlinks |
+| The project's files are written for the AI, and people cannot see what was done and decided | People read a web wiki of the project, with categories, search and backlinks |
 
 It works in Claude Code, Claude Cowork and Codex, and in Antigravity as a copied skill folder. Different AI apps can take turns on the same repository, because the rules and the check script live in the repository.
 
@@ -75,7 +77,7 @@ The AI answers in the language you use. Files the skill creates (rules, status d
 
 ## Before you install: what it changes
 
-- **It asks whether to convert your document structure.** If a Git repository does not have the skill's structure yet, the AI does what you asked first, then asks. Nothing starts before you agree. The conversion runs in a separate Git worktree on a branch named `docs/wiki`, and your current branch changes only after you approve the result. You choose now, later or never. It starts only if you say now. After later it asks again in 14 days, or when you said; after never it does not ask again. If the project looks busy (commits in the last 24 hours, uncommitted changes, or a merge or rebase in progress), it still asks and tells you what it found. Other work on the project has to stop during the conversion. It cannot see work on another computer that was not pushed. A document structure that someone designed on purpose is left alone. Check tools your project already has are replaced only if the new ones report the same things.
+- **It asks whether to convert your document structure.** If a Git repository does not have the skill's structure yet, the AI does what you asked first, then asks. Nothing starts before you agree. The conversion runs in a separate Git worktree on a branch named `docs/wiki`, and your current branch changes only after you approve the result. You choose now, later or never. It starts only if you say now. After later it asks again in 14 days, or when you said; after never it does not ask again. If the project looks busy (commits in the last 24 hours, uncommitted changes, or a merge or rebase in progress), it still asks and tells you what it found. Other work on the project has to stop during the conversion. It cannot see work on another computer that was not pushed. A document structure that someone designed on purpose is left alone. Check tools your project already has are replaced only if the new ones report the same things. If the project has no web records for people, it also asks whether to make them, and does not call the conversion complete until you decide.
 - **It adds files to the repository:** a marked rule block in your AI instruction file, `.pk-docs.json`, scripts in `tools/`, and a Git pre-commit hook. Later AI sessions in that repository read the rule block and follow it. The hook prints a short report and never blocks a commit. It does not overwrite a hook you already have.
 - **It recommends Git once.** If the folder is not under Git, the AI explains why it helps and asks. Only after you approve does it check for secrets, write `.gitignore`, and create the repository and first commit. Everything stays on your computer unless you ask for a remote, which is private by default. If you say no, it writes `"git": false` in `.pk-docs.json`, does not ask again, and leaves your document structure as it is.
 - **It fetches from your Git remote** when a check starts, and fast-forwards only when nothing can be overwritten. To turn this off, put `"pull": false` in `.pk-docs.json`.
