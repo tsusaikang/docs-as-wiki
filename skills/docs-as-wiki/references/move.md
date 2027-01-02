@@ -2,7 +2,7 @@
 
 Read this when the `[structure]` line of the check command says "not converted to the new structure yet" or "the move has stopped". The new structure is two things. Internal documents are a [wiki](wiki.md) in which each topic has only one place for its content, and the web records people read are a [web wiki](web-wiki.md) built from them.
 
-**Only progress records and internal documents move.** What the project produces for its readers stays in its own form ("What it covers" in the [main instructions](../SKILL.md)). If the project's purpose is to provide information, sort this out first: list which folders and pages are that information, leave them out of the move, and put them in `exclude` where the wiki settings would take them in. Convert the remaining instructions, status, decisions and progress records. If nothing else is left to convert, record it with `move done --own "<what was left alone>"`.
+**Only progress records and internal documents move.** What the project produces for its readers stays in its own form ("What it covers" in the [main instructions](../SKILL.md)). If the project's purpose is to provide information, sort this out first: list which folders and pages are that information, leave them out of the move, and put them in `exclude` where the wiki settings would take them in. Convert the remaining instructions, status, decisions and progress records. If nothing else is left to convert, tell the user so, and record their answer as in "Projects with a structure of their own" below.
 
 **Check at the moment this skill is used, without the user having to say so, and if it is not done yet, ask the user once whether to convert.** Before they approve, do not start, not even in a copy. Do not hold up the request: do it first, in the current structure, and ask at the end of that reply. Get approval again before applying the result to the original.
 
@@ -15,10 +15,11 @@ The state is in the `structure` section of `.pk-docs.json`. During the move, the
 | `[structure]` line | What to do |
 |---|---|
 | new structure | Do the original request |
-| not converted yet, or the skill not adopted yet | See whether the project has a structure of its own. If not, do the original request, then ask as in "Order of the move" below |
+| not converted yet, or the skill not adopted yet | Do the original request, then ask as in "Order of the move" below, also when the project has a structure or check tools of its own |
 | the same, with "in use now" | The same, and the question names the signs and says that other work on the project has to stop during the move. If the user says now, start with `--now` |
 | the user said to convert later | Do the original request in the current structure. Do not ask before the date shown. From that date it is asked once more |
 | moving on this branch | Continue from "Next" |
+| keeps its own structure, but not recorded that the user decided it | Read the recorded words. If they say that the user decided, record it again with `--ok` and do not ask. If they only tell what an AI looked at, ask |
 | another session is converting | Do not start another. Do the original request in the current structure |
 | the move has stopped | If the user approved it, take over that branch and finish it. If there is no record of approval, do the original request and ask once whether to continue |
 | waiting for approval | Do the original request in the current structure, and say in one line that approval is pending |
@@ -33,7 +34,7 @@ If the user said "only look" or "do not change anything", do not ask; say in one
 
 ## Order of the move
 
-1. **Ask the user once.** Put it at the end of the reply as a question of its own, such as "Shall I convert this project's documents to a wiki?", with the choices now, later and never. Use the app's choice card if there is one. A line in a list of what was not done is not a question, and the user will miss it. Say in two or three sentences that this project's progress records and internal documents can be converted to the new structure, that what the project produces for its readers is not touched, that it is done in a copy so the original changes only after they approve the result, and that other work on the project, also on other devices, has to stop until it is applied. If the check showed signs of use, name them in plain words, such as "there were 2 commits today". In a scheduled run or another session in which nobody answers, do not ask. After asking, do not prepare a copy until they answer.
+1. **Ask the user once.** The check prints the question as its last part, `[ask the user]`, with the numbers of this project filled in. Pass it on with the choices, and add what the project's own structure already does and lacks. Put it at the end of the reply as a question of its own, such as "Shall I convert this project's documents to a wiki?", with the choices now, later and never. Use the app's choice card if there is one. A line in a list of what was not done is not a question, and the user will miss it. Say in two or three sentences that this project's progress records and internal documents can be converted to the new structure, that what the project produces for its readers is not touched, that it is done in a copy so the original changes only after they approve the result, and that other work on the project, also on other devices, has to stop until it is applied. If the check showed signs of use, name them in plain words, such as "there were 2 commits today". In a scheduled run or another session in which nobody answers, do not ask. After asking, do not prepare a copy until they answer.
    - **Web records for people**: if there are none, the same message also says so and asks whether to make them: together, later, or no. They show people who do not read the repository how the project is organized and what it went through. Record later or no with `pk_docs.py move web later|none "<what the user said>"` in the copy.
    - **Now**: go on to 2. If there were signs of use, start with `--now`.
    - **Later**: `pk_docs.py move later "<what the user said>"`, committed on the original branch. No session asks again for 14 days. If the user names a time, give it with `--days <number>`. In a project without settings of this skill, add `--local`. Tell the user when it will be asked again and that they can bring it up any time.
@@ -53,7 +54,7 @@ If the user said "only look" or "do not change anything", do not ask; say in one
    4. Run `pk_docs.py move done` and commit. It refuses while commits of the original are not carried over, while the original has uncommitted changes, or if the wiki settings and checks are not in place.
    5. Merge into the original branch at once. If `move changes` shows something new or the push is refused because the remote moved on, go back to 1. Do not force push. If the branch is connected to deployment, make sure the deployment is approved too.
 
-If the user says never to convert this project, record it on the original branch with `pk_docs.py move done --own "<the user's decision and date>"` so that the next session does not start again. If the user wants nothing left in the repository, or the project has no settings of this skill, add `--local`. It is then recorded only in the Git settings of this device.
+If the user says never to convert this project, record it on the original branch with `pk_docs.py move done --own "<what stays and why>" --ok "<what the user said, date>"` so that the next session does not start again. If the user wants nothing left in the repository, or the project has no settings of this skill, add `--local`. It is then recorded only in the Git settings of this device.
 
 ## Projects without web records for people
 
@@ -65,26 +66,24 @@ The new structure has two halves, internal documents and web records for people.
 
 ## Projects with a structure of their own
 
-Whoever made the project, the default is to propose the move. Do not put it off just because it is someone else's repository or several people use it. Only **a document structure someone designed on purpose** is not torn down. Before starting, look at the instructions, README, settings files and scripts that read documents, and decide.
+**Whether to keep the structure a project has is the user's decision, not yours.** Ask in every project, whoever made it, also when it has rules for its documents, its own check tools, a documentation site generator or a set format. Do not decide from what you saw that it is good enough, and do not report "I kept the existing structure" when nobody was asked. Nothing is torn down by asking, and nothing changes before the user agrees.
 
-| Counts as a designed structure (if even one is clear) | Not a designed structure |
-|---|---|
-| There are rules for which content goes in which document, and the actual documents follow them | Instruction files, README, handovers and to-do documents piled up as they came |
-| There are tools that read or check the documents (documentation site generator, own checks, deployment checks, ledger of relations) | Only instructions and empty folders that a tool created at the start |
-| It follows the form set by a document management skill or tool someone else made | Documents managed under the old name of this skill (`project-knowledge`) |
-| Each document has a set format and number, and they refer to each other (decision records, specifications, own wiki) | A row of documents named after dates or tasks |
+1. **Look before you ask.** Read the instructions, settings files and scripts that read documents, and take a few topics. See what the project already does and what it does not:
+   - Does each topic have one place, or is the same rule in several documents?
+   - Can documents be found by category and by what links to them?
+   - Are there web records from which a person can follow how the project is organized, how it got here, what was decided and where it stands?
+   - What do its own check tools report?
+2. **Ask with that comparison.** Put it into the question the check printed, in one or two lines: "The project already checks links with `check-docs`. It has no categories or links back, and no web records for people." You may recommend keeping the structure, with the reason, but let the user choose. The choices are the same: now, later, no. If only a part is lacking, now can mean only that part.
+3. **Record the answer.**
+   - Now: go through the order of the move. Do not move a list of links; read it with `wiki.maps`. Keep its check tools until the new ones are seen to report the same (step 3 of the order).
+   - No: `pk_docs.py move done --own "<what stays and why>" --ok "<what the user said, date>"`. Without `--ok` it is refused, because what you saw is not a decision. In a project without settings of this skill, add `--local` so that no file goes into the repository. It is then not asked again. If the user changes their mind, `move start` works as usual.
+   - Later: `pk_docs.py move later "<what the user said>"`.
 
-This skill's rule block and status document sections do not count as a designed structure. They are what moves to the new structure.
-
-If it is hard to tell, take it as a designed structure, do not convert, and say in one line what you saw. For a designed structure, do the following.
-
-1. **Leave it as it is.** Do the original request the project's way, and tell the user in one line what structure it is and that you therefore did not convert.
-2. **If the project has used this skill, also look for what is lacking.** Pick a few topics and see whether each has one source and whether the same rule is repeated in several documents, and if there are web records, whether they have categories, search and backlinks. Convert only the lacking parts in the order of the move. Do not move a list of links; read it with `wiki.maps`.
-3. Record it with **`pk_docs.py move done --own "<what you checked>"`** so that the next session does not ask again. In a project without settings of this skill, add `--local` so that no file goes into the repository.
+If nobody can answer, leave it undecided and say so. Until the user answers, work in the project's own structure.
 
 ## Projects exchanged with other people
 
-- **When you receive one and continue it**: decide by the criteria above, and if it is not a designed structure, propose the move including setting up the skill. Approval before starting and before applying to the original is needed just the same. The skill's check does not run scripts of the received repository. Before running the copies in the repository's `tools/` directly, see with `sync` whether they are the same as the skill's.
+- **When you receive one and continue it**: propose the move including setting up the skill, and if it has a structure of its own, compare it as above. Approval before starting and before applying to the original is needed just the same. The skill's check does not run scripts of the received repository. Before running the copies in the repository's `tools/` directly, see with `sync` whether they are the same as the skill's.
 - **When someone else receives it**: the documents, settings and check tools are inside the repository, so work continues even without the skill. The rule block in the instructions points to `tools/pk_docs.py`, and searching and checking use the copies in `tools/`. Git does not clone commit hooks, so the first check tells them to run `install`.
 - **When the versions differ**: if the repository's copies are newer than the skill, `sync` changes nothing. Work with the repository's copies.
 - **Before publishing or handing over**: see whether internal documents and web records contain personal information or contract content, and tell the user that it also remains in past commits.

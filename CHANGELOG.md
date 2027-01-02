@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.5.0 (2027-01-02)
+
+- Whether to convert is now always your decision. In earlier versions the AI was told to leave a document structure alone if it looked designed, for example because the project had its own check tools, so it often reported that it kept the existing structure without asking you. It now asks in those projects too, and tells you what the existing structure already does and what it lacks.
+- The check prints the question itself, as its last part: the number of documents, the project's own document tools, whether there are web records for people, what would change, what would stay, and the choices now, later and no.
+- Keeping a project's own structure can be recorded only together with what you said (`move done --own "..." --ok "..."`). Projects where an earlier version recorded it without your decision are asked once.
+- If you change your mind later, a conversion can be started in a project that was recorded as keeping its own structure.
+- A check with warnings left is no longer reported as finished without saying what each one needs.
+
 ## 3.4.0 (2027-01-02)
 
 - The instructions and the README now state why there are two halves: internal documents for the AI, and web records from which people can follow the project. Web records are no longer described as an optional extra, and the AI checks that they answer what a person would ask: how the project is organized, how it got here, what was decided and why, and where it stands.

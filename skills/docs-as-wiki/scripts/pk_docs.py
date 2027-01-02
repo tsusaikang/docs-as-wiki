@@ -57,7 +57,7 @@ except ImportError:
     raise SystemExit("✗ pk_lang.py must be in the same folder as pk_docs.py → python3 <skill>/scripts/pk_docs.py sync --write")
 
 VERSION = "2.1"           # version of the rule block
-TOOL_VERSION = "3.4.0"    # version of the scripts (docs-as-wiki skill version). sync uses it to tell newer and older copies apart
+TOOL_VERSION = "3.5.0"    # version of the scripts (docs-as-wiki skill version). sync uses it to tell newer and older copies apart
 TOOLS = ("pk_docs.py", "pk_lang.py", "records-check.py", "pk_wiki.py", "pk_web.py")   # scripts copied into the repository's tools/. Do not edit them in a project
 RECORDS_REL = "tools/records-check.py"
 WIKI_REL = "tools/pk_wiki.py"
@@ -524,9 +524,13 @@ def move_state(root, cfg, net=True):
     s = (cfg or {}).get("structure") or {}
     head = one(["symbolic-ref", "--short", "-q", "HEAD"])
     if s.get("gen", 0) >= GEN and s.get("state") == "done":
-        web = None if s.get("own") else web_open(root, cfg)
+        if s.get("own") and not s.get("ok"):
+            return "own", [T("it is recorded that this project keeps its own structure, but not that the user decided it: \"%s\" → if those words say that the user decided, do not ask; record it again with move done --own \"<the same>\" --ok \"<what the user said>\". If they only tell what an AI looked at, the user has not decided yet") % s["own"]]
+        web = None if s.get("own") and ((s.get("web") or {}).get("state") != "later") else web_open(root, cfg)
         line = T("new structure (%s%s)") % ((s.get("at") or "?")[:10], T(", own structure") if s.get("own") else "")
         return "web" if web and web[0] == "ask" else "done", [line] + ([web[1]] if web else [])
+    if one(["config", "--get", "pk-docs.own"]) and not one(["config", "--get", "pk-docs.own-ok"]):
+        return "own", [T("it is recorded that this project keeps its own structure, but not that the user decided it: \"%s\" → if those words say that the user decided, do not ask; record it again with move done --own \"<the same>\" --ok \"<what the user said>\". If they only tell what an AI looked at, the user has not decided yet") % one(["config", "--get", "pk-docs.own"])]
     if one(["config", "--get", "pk-docs.own"]):
         return "done", [T("project that is not to be converted (recorded on this device only): ") + one(["config", "--get", "pk-docs.own"])]
     if s.get("state") in ("working", "waiting") and s.get("branch") == head:
@@ -538,14 +542,14 @@ def move_state(root, cfg, net=True):
     if until > now_iso()[:10]:
         return "later", [T("the user said to convert later → do not ask before %s. Work in the current structure. If the user brings it up, start then") % until]
     wait = [T("in use now: %s. Ask all the same, and say in the question what these signs are and that other work on the project has to stop during the move. If the user says now: move start --now"),
-            T("Ask as a question of its own at the end of the reply, with the choices now / later / never. Later: move later [--days N]. Never: move done --own \"<what the user said>\". In a scheduled run nobody answers, so do not ask there")]
+            T("Ask as a question of its own at the end of the reply, with the choices now / later / never. Later: move later [--days N]. Never: move done --own \"<what stays and why>\" --ok \"<what the user said, date>\". In a scheduled run nobody answers, so do not ask there")]
     if not found:
         signs = in_use(root)
         both = [T("There are no web records for people yet. Put that in the same question: make them too / later / no, and record the answer with move web")] if (web_open(root, cfg) or ("",))[0] == "ask" else []
         first = (T("not converted to the new structure yet") if adopted(root, cfg) else T("this project has not adopted the skill yet"))
         return "active" if signs else "none", [first + T(" → do the original request first, then ask the user once whether to convert. Before they approve, do not start, not even in a copy. Steps: references/move.md of the docs-as-wiki skill"),
                         ] + ([wait[0] % ", ".join(signs[:3])] if signs else []) + [wait[1]] + both + [
-                        T("Convert only progress records and internal documents, not what the project produces for its readers. If someone designed the document structure on purpose, do not convert it and follow \"Projects with a structure of their own\" in those steps"),
+                        T("Convert only progress records and internal documents, not what the project produces for its readers. If the project has a document structure or check tools of its own, ask all the same and say in the question what they already do (\"Projects with a structure of their own\" in those steps)"),
                         T("If you do not have the skill: ") + (T("it is available at %s. Tell the user and install it after they approve. If it is not installed, ") % SKILL_URL if SKILL_URL else "") + T("do not change the structure and work in the current one with the instructions and the check command in tools/ alone")]
     last, ref, s = found
     br = s.get("branch") or ref
@@ -561,10 +565,55 @@ def move_state(root, cfg, net=True):
     return "stale", [T("the move has stopped (%s)") % who + (T(" → the user approved this move. Take it over in a copy of that branch and finish it: move start --by <me>") if s.get("ok") else T(" → do the original request first, then ask the user once whether to continue it")), T("Next: ") + (s.get("next") or T("look at the last commit of the branch"))] + ([] if s.get("ok") else wait[1:])
 
 
+DOC_WORDS = {"doc", "docs", "document", "documents", "record", "records", "link", "links", "note", "notes", "wiki", "markdown", "md", "requirement", "requirements", "handover", "history", "knowledge"}
+DOC_SITES = {"mkdocs.yml", "mkdocs.yaml", "book.toml", "docusaurus.config.js", "docusaurus.config.ts", ".vitepress", ".markdownlint.json", ".markdownlint.yaml", ".markdownlint.yml", ".markdownlint.jsonc", "antora.yml"}
+
+
+def own_tools(root, files):
+    """Document tools the project has besides the copies of this skill, guessed from names only. Nothing is run"""
+    out = []
+    for f in files:
+        parts = f.split("/")
+        base, ext = os.path.splitext(parts[-1])
+        words = set(re.split(r"[^a-z]+", re.sub(r"([a-z])([A-Z])", r"\1 \2", base).lower()))
+        if f.startswith("tools/") and parts[-1] in TOOLS:
+            continue
+        site = [x for x in parts if x in DOC_SITES]
+        if site:
+            out.append("/".join(parts[:parts.index(site[0]) + 1]))
+        elif ext in (".py", ".js", ".mjs", ".cjs", ".ts", ".sh", ".rb", ".ps1") and words & DOC_WORDS and set(parts[:-1]) & {"tools", "scripts", "script", "bin"}:
+            out.append(f)
+    return list(dict.fromkeys(out))
+
+
+def question(root, cfg, state):
+    """The question only the user can answer, ready to be passed on. Empty when it is decided, or not the time to ask"""
+    if state not in ("none", "active", "stale", "web", "own"):
+        return []
+    s = (cfg or {}).get("structure") or {}
+    if state == "stale" and (wiki_branch(root, False) or (0, "", {}))[2].get("ok"):
+        return []
+    files = [nfc(x) for x in (git(["ls-files", "-z"], root, check=False) or b"").decode("utf-8", "replace").split("\0") if x]
+    md = [f for f in files if f.lower().endswith(".md")]
+    sorted_md = [f for f in md if re.match(r"---\n(?:(?!---).*\n)*?categories:", read_work(root, f) or "")]
+    tools = own_tools(root, files)
+    web = (web_open(root, cfg) or ("",))[0] == "ask"
+    signs = in_use(root)
+    lines = [T("[ask the user] Nobody has decided this yet. Only the user decides it. A document structure or check tools that the project already has are no reason to decide it for them: do not report that you kept the existing structure. Finish the original request, then end the reply with the question below, in the user's language and with the three choices. If you already asked in this conversation, do not ask again. Until it is asked, do not say that the check is finished. In a run where nobody can answer, such as a scheduled one, do not ask; say that it is undecided"), "", "  " + (T("The internal documents are a wiki already. Shall I also make web records for people to read: how the project is organized, how it got here, what was decided and where it stands?") if state == "web" else T("Shall I convert this project's progress records and internal documents to a wiki%s?") % (T(", and make web records for people to read") if web else ""))]
+    now = T("Now: %d Markdown file(s), %d of them with categories. %s. %s") % (len(md), len(sorted_md), T("Document tools of its own: %s") % ", ".join(tools[:4]) if tools else T("No document tools of its own were found"), T("No web records for people were found") if web else T("There are web records for people, or a decision on them"))
+    body = [now] if state == "web" else [now, T("What changes: each topic gets one place, documents are found by category and by what links to them, and people follow the progress, decisions and current state on web pages"), T("What stays: checks the project's own tools make are kept or taken over one by one, and what the project produces for its readers is not touched"), T("How: in a copy. The original changes only after you see the result and approve. Other work on the project has to stop meanwhile")] + ([T("In use now: %s") % ", ".join(signs[:3])] if signs else [])
+    return lines + ["  - " + b for b in body] + ["  " + T("Choices: now / later (asked again in %d days) / no") % LATER_DAYS, ""] + ([] if state == "web" else ["  → " + T("Before asking, look at the project's own structure and add one or two lines to \"Now\": what it already does of this (one place per topic, categories, links back, web records) and what it does not. If you recommend keeping it, say so and why, but let the user choose")]) + ["  → " + T("Record the answer. Now: move start --by <me> --ok \"<what the user said>\" in a copy. Later: move later \"<what the user said>\" [--days N]. No: move done --own \"<what stays and why>\" --ok \"<what the user said, date>\". Without settings of this skill add --local to the last two. Web records only: move web later|none \"<what the user said>\"")]
+
+
 def cmd_move(root, args):
     cfg = load_config(root)
+    if args.action == "done" and args.own and not args.ok:
+        print(T("✗ Not recorded: only the user decides that a project is not converted. Ask first, also when it has a structure or tools of its own, then: move done --own \"<what stays and why>\" --ok \"<what the user said, date>\""))
+        return 1
     if args.local and (args.action == "later" or args.action == "done" and args.own):
         git(["config", "pk-docs.own", args.own] if args.action == "done" else ["config", "pk-docs.later", day_after(args.days)], root)
+        if args.action == "done":
+            git(["config", "pk-docs.own-ok", args.ok], root)
         print(T("✓ Recorded only in the Git settings of this device. The files of the repository are unchanged"))
         return 0
     if cfg is None and args.action:
@@ -576,6 +625,7 @@ def cmd_move(root, args):
     act = args.action
     if not act:
         print(T("[structure] ") + "\n  ".join(lines))
+        print_question(root, cfg, state)
         return 0
     web = s.get("web")   # the decision on web records stays through every step
     if act == "web":
@@ -592,7 +642,7 @@ def cmd_move(root, args):
             return 1
         reached = fetch_all(root, cfg)
         state, lines = move_state(root, cfg)
-        if state in ("busy", "waiting", "done", "web"):
+        if state in ("busy", "waiting", "done", "web") and not (s.get("own") and args.ok):
             print(T("✗ Not started: ") + lines[0])
             return 1
         ok = args.ok or s.get("ok")
@@ -616,6 +666,8 @@ def cmd_move(root, args):
             s["now"] = True
         if args.finished:
             s["finished"] = args.finished
+        for k in ("pk-docs.own", "pk-docs.own-ok"):   # the user changed their mind
+            git(["config", "--unset", k], root, check=False)
         todo = T("Commit on this branch. Commit nothing to the original branch before the user approves. Push this branch only when the project instructions or the user leave pushing to you")
     elif act == "next":
         if state != "here" or not args.text:
@@ -670,7 +722,7 @@ def cmd_move(root, args):
                 bad.append(T("The original has %d commit(s) not carried over yet → move changes") % len(new))
             bad += [T("%s has %d uncommitted change(s). Ask whose they are and carry them over after they are committed") % (d, n) for d, n, _ in places(root, True)]
             if s.get("state") not in ("working", "waiting"):
-                bad.append(T("There is no record that a move was started. If the project already has a structure of its own, add --own \"what you checked\""))
+                bad.append(T("There is no record that a move was started. If the project already has a structure of its own, ask the user, then add --own \"<what stays and why>\" --ok \"<what the user said, date>\""))
             if not cfg.get("wiki"):
                 bad.append(T("There are no settings for the wiki of internal documents (wiki section)"))
             elif os.path.isfile(os.path.join(root, WIKI_REL)):
@@ -690,7 +742,7 @@ def cmd_move(root, args):
             return 1
         s = {"gen": GEN, "state": "done", "at": now_iso()}
         if args.own:
-            s["own"] = args.own
+            s.update(own=args.own, ok=args.ok)
         todo = T("Commit, and if the user has approved, merge into the original branch. If the original changed again meanwhile (move changes, or the push was refused), carry that over first. It is finished only once merged") if not args.own else T("Commit it")
     if web:
         s["web"] = web
@@ -789,7 +841,7 @@ def cmd_check(root, args):
         again = [f for f in fresh if f in files or os.path.basename(f) in GUIDES]
         if again:
             print(T("  → read again the documents that just changed: ") + ", ".join(again))
-    print(T("[structure] ") + ("! " if moved in ("none", "stale", "active", "web") else "") + "\n  ".join(move_lines))
+    print(T("[structure] ") + ("! " if moved in ("none", "stale", "active", "web", "own") else "") + "\n  ".join(move_lines))
     print(T("[docs check] %s: %d, %s characters") % (label, len(rows), fmt(total)))
     for n, rel, note in sorted(rows, key=lambda r: -r[0]):
         print("  %9s  %s%s" % (fmt(n), rel, ("   " + note) if note else ""))
@@ -810,9 +862,19 @@ def cmd_check(root, args):
         for w, todo in warns:
             print("! " + w)
             print("  → " + todo)
+        print(T("  With warnings left the check is not finished. Fix them, or tell the user what each one needs from them"))
     else:
         print(T("  No warnings"))
+    if not getattr(args, "no_pull", False) and not os.environ.get("CI"):   # --no-pull: the user said to only look
+        print_question(root, cfg, moved)
     return 0
+
+
+def print_question(root, cfg, state):
+    """Printed last, because what is read last is what is acted on"""
+    q = question(root, cfg, state)
+    if q:
+        print("\n" + "\n".join(q))
 
 
 # ---------------------------------------------------------------- hook (this commit)
@@ -944,6 +1006,8 @@ def cmd_hook(root, args):
         warns.append((T("same sentence in two documents: %s \"%s\"%s") % (where, short(k, 30), more),
                       T("Keep it in one place and link to it from the other")))
 
+    if changed and not os.environ.get("CI") and move_state(root, cfg, net=False)[0] in ("none", "active", "web", "own"):
+        warns.append((T("whether to convert the documents, or to make web records for people, has not been decided by the user"), T("If it was not asked in this conversation yet, run the check and ask with the question it prints")))
     if cfg.get("web") and changed:
         late = web_pending(root, [k for k, v in changed.items() if v[1]])
         if late:
@@ -1358,6 +1422,9 @@ def cmd_sync(root, args):
         print(T("[docs check] replaced %d file(s). Run check and commit them together") % len(changed))
     elif not blocked:
         print(T("[docs check] all script copies in the repository match the skill version (v%s)") % TOOL_VERSION)
+    if not os.environ.get("CI"):
+        cfg = load_config(root)
+        print_question(root, cfg, move_state(root, cfg, net=False)[0])
     return 1 if blocked else 0
 
 

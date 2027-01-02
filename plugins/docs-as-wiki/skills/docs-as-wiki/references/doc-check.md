@@ -64,7 +64,7 @@ If there is nothing to clean up (the diagnosis found no problem) or the project 
 3. Check: are dated events or session records piled up in the instructions / is the status document used like a diary / is the same content in two or more places / does a record file pile up for each edit / are values that Git or scripts know copied by hand / are review and checking equally heavy whatever the size of the change / is what was checked locally checked again after deployment / does the AI read or look at screens for checks a script could do?
 4. If there are notes that are read only inside a particular AI product (project memory, the product's project instructions or files), see whether facts, decisions, statuses or rules exist only there. If so, include in the cleanup plan moving them to source documents and leaving only the location there. In an orchestrator setup, go by section 1 of [using the skill in an orchestrator setup](orchestrator.md). Also see whether the instruction files lead to the source from each AI ("Connecting to the project's instructions" in the [main instructions](../SKILL.md)).
 5. See whether it was cleaned up before: rules against growth that a session wrote in its own words, a size check script of the project's own, an old rule block. Check with the skill's `scripts/pk_docs.py`, not the project's `tools/pk_docs.py`, and look at the versions of the repository copies (`pk_docs.py`, `pk_lang.py`, `records-check.py`, `pk_wiki.py`, `pk_web.py`) with `python3 <skill>/scripts/pk_docs.py sync`.
-6. Report in one table and three or four lines, and move on. If there is no problem, say so and edit nothing (if only the devices are missing, put in only the devices).
+6. Report in one table and three or four lines, and move on. If there is no problem, say so and edit nothing (if only the devices are missing, put in only the devices). That a project has document tools of its own is not "no problem": go through the warnings all the same, and ask what the check prints under `[ask the user]`.
 
 ## 2. Correcting the current files
 
@@ -85,6 +85,8 @@ If there is nothing to clean up (the diagnosis found no problem) or the project 
 
 ## Report at the end
 
+- **The question under `[ask the user]`, if the check printed one.** It comes last in the reply, with its three choices. Do not answer it for the user by reporting that the existing structure was kept.
+- Warnings that are left, and for each what the user has to decide. With warnings neither fixed nor explained, do not say that the check is finished.
 - Starting commit, working branch and its last commit, whether it was pushed. That it has not been applied to other branches yet.
 - What was handled in the preparation: committed, deleted, put in ignore rules, branches merged.
 - Characters before and after the cleanup (groups 1 and 2 separately), from the output of `pk_docs.py`.
